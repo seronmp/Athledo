@@ -1,4 +1,6 @@
-/athledo /certificato-mals.html 200
-/athledo/ /certificato-mals.html 200
-/athledo/certificato-mals.html /certificato-mals.html 200
-/athledo/archivio-certificati.html /archivio-certificati.html 200
+/athledo /certificato-mals 200
+/athledo/ /certificato-mals 200
+/athledo/certificato-mals /certificato-mals 200
+/athledo/certificato-mals.html /certificato-mals 200
+/athledo/archivio-certificati /archivio-certificati 200
+/athledo/archivio-certificati.html /archivio-certificati 200

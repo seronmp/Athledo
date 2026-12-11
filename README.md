@@ -35,7 +35,7 @@ Il PDF e i dati sono salvati insieme nel database Supabase. Le funzioni di elenc
 
    Per un'altra associazione usare il suo codice esatto nei due link. Il codice non è una password: i permessi sono verificati da Supabase. Senza codice valido le pagine non consentono l'invio o l'accesso.
 
-   Per Cloudflare Pages, il file [_redirects](_redirects) espone anche `/athledo?associazione=spg-obervinschgau` per l'invio e `/athledo/archivio-certificati.html?associazione=spg-obervinschgau` per l'archivio. Le regole funzionano quando il repository è pubblicato come directory di output del progetto Pages. Verificare entrambi i percorsi dopo la pubblicazione; non sono supportati dal server locale Python.
+   Su Cloudflare, il file [_redirects](_redirects) espone anche `/athledo/?associazione=spg-obervinschgau` per l'invio e `/athledo/archivio-certificati?associazione=spg-obervinschgau` per l'archivio. Il dominio deve indirizzare il percorso `/athledo/*` al progetto che pubblica i file statici. Verificare entrambi i percorsi dopo la pubblicazione; non sono supportati dal server locale Python.
 4. Per una prova locale con dati fittizi, dalla cartella del progetto avviare `python3 -m http.server 8000` e aprire `http://localhost:8000/archivio-certificati.html?associazione=spg-obervinschgau`. L'archivio può essere provato anche con l'invio disabilitato. La prova completa dell'invio richiede l'attivazione temporanea, poi la disattivazione; usare solo dati fittizi in un ambiente di test, verificare gli account non autorizzati e rimuovere i dati di prova.
 5. Pubblicare le pagine tramite HTTPS. Prima di aprire l'invio alle famiglie, completare le verifiche di seguito. Solo allora abilitare l'invio dal SQL Editor:
 
