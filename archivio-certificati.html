@@ -9,7 +9,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
   <main class="max-w-5xl mx-auto my-8 space-y-6">
-    <header>
+    <header id="archive-header">
       <p class="text-emerald-700 font-bold text-sm">ATHLEDO</p>
       <p id="club" class="text-sm text-slate-600 mt-1"></p>
       <h1 class="text-2xl font-bold mt-2">Archiv für ärztliche Atteste</h1>
@@ -55,6 +55,12 @@
     const archive = document.getElementById('archive');
     const rows = document.getElementById('rows');
     const message = document.getElementById('message');
+    let archiveGeneration = 0;
+    let sessionGeneration = 0;
+    if (window.self !== window.top) {
+      document.getElementById('archive-header').classList.add('hidden');
+      document.getElementById('logout').classList.add('hidden');
+    }
     const clubCode = new URLSearchParams(window.location.search).get('associazione');
     const validClubCode = clubCode && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clubCode);
     if (validClubCode) {
@@ -74,10 +80,12 @@
 
     async function download(id) {
       message.textContent = '';
+      const generation = sessionGeneration;
       try {
         const { data, error } = await client.rpc('scarica_certificato_associazione', {
           p_codice: clubCode, p_id: id
         });
+        if (generation !== sessionGeneration) return;
         if (error) throw error;
         const binary = atob(data.replace(/\s/g, ''));
         const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
@@ -88,12 +96,14 @@
         link.click();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       } catch (error) {
+        if (generation !== sessionGeneration) return;
         console.error('Download non riuscito:', error);
         message.textContent = 'Das Attest konnte nicht heruntergeladen werden.';
       }
     }
 
     async function loadArchive() {
+      const generation = ++archiveGeneration;
       message.textContent = '';
       rows.replaceChildren();
       document.getElementById('empty').classList.add('hidden');
@@ -103,6 +113,7 @@
         while (true) {
           const { data: page, error } = await client.rpc('elenco_certificati_associazione', { p_codice: clubCode })
             .range(data.length, data.length + pageSize - 1);
+          if (generation !== archiveGeneration) return;
           if (error) throw error;
           data.push(...page);
           if (page.length < pageSize) break;
@@ -130,6 +141,7 @@
         login.classList.add('hidden');
         archive.classList.remove('hidden');
       } catch (error) {
+        if (generation !== archiveGeneration) return;
         console.error('Accesso archivio non riuscito:', error);
         archive.classList.add('hidden');
         login.classList.remove('hidden');
@@ -172,7 +184,20 @@
       message.textContent = '';
     });
     if (client && validClubCode) {
+      client.auth.onAuthStateChange(event => {
+        if (event === 'SIGNED_OUT') {
+          archiveGeneration++;
+          sessionGeneration++;
+          rows.replaceChildren();
+          archive.classList.add('hidden');
+          login.classList.remove('hidden');
+          document.getElementById('empty').classList.add('hidden');
+          message.textContent = '';
+        }
+      });
+      const initialSessionGeneration = sessionGeneration;
       client.auth.getSession().then(({ data, error }) => {
+        if (initialSessionGeneration !== sessionGeneration) return;
         if (error) {
           message.textContent = 'Die Sitzung konnte nicht überprüft werden.';
         } else if (data.session) {

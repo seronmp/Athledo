@@ -10,6 +10,12 @@ Le pagine sono in tedesco:
 
 Il PDF e i dati sono salvati insieme nel database Supabase. Le funzioni di elenco e download verificano l'appartenenza dell'utente all'associazione richiesta. La pagina non consente ai genitori di consultare quanto inviato. L'invio pubblico è disabilitato inizialmente.
 
+### Dashboard unificata
+
+L'amministratore seleziona la propria associazione nella [dashboard](index.html) e accede con l'account Supabase autorizzato per quell'associazione. La dashboard verifica il permesso tramite la funzione dell'archivio prima di mostrare l'interfaccia; l'archivio incorporato condivide la sessione e continua a verificare i permessi sul server per elenco e download. Un account autorizzato per più associazioni può scegliere quella desiderata al successivo accesso.
+
+Su Cloudflare il percorso della dashboard è `/athledo/dashboard`; su GitHub Pages è la pagina principale del progetto. Le altre sezioni sono demo con dati di esempio: non inserire dati personali reali. I moduli campi e pulmini sono in sola visualizzazione e non chiamano le vecchie API locali. Gli utenti della precedente dashboard devono essere associati a un'associazione nella tabella degli amministratori per continuare ad accedere.
+
 ### Configurazione
 
 1. Nel progetto Supabase configurato in `index.html`, eseguire [associazioni.sql](associazioni.sql) nel SQL Editor, se non è già stato eseguito. Non esporre lo schema `archivio_associazioni` tramite le API. Lo script precedente [certificati.sql](certificati.sql) è relativo al vecchio archivio ASV Mals e non è usato dalle nuove pagine; eventuali dati in quello schema non vengono migrati automaticamente.

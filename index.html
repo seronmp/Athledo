@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,19 +12,31 @@
 
   <!-- 1. SCHERMATA DI LOGIN -->
   <div id="login-container" class="max-w-md mx-auto mt-20 bg-white p-6 rounded-xl shadow-md border border-slate-200">
-    <h3 class="text-sm font-bold text-slate-800 mb-4">🔐 Accesso Riservato - Athledo</h3>
+    <h3 class="text-sm font-bold text-slate-800 mb-4">🔐 Athledo - Anmeldung für Vereine</h3>
     <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-3">
+      <div>
+        <label for="login-club" class="block text-xs font-medium text-slate-600 mb-1">Verein</label>
+        <select id="login-club" required class="w-full rounded border border-slate-300 text-xs p-2">
+          <option value="">Bitte Verein auswählen</option>
+          <option value="spg-obervinschgau">SPG Obervinschgau</option>
+          <option value="asv-mals">ASV Mals</option>
+          <option value="asv-taufers">ASV Taufers</option>
+          <option value="asv-burgeis">ASV Burgeis</option>
+          <option value="asv-laatsch">ASV Laatsch</option>
+        </select>
+      </div>
       <div>
         <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
         <input type="email" id="login-email" required class="w-full rounded border border-slate-300 text-xs p-2" placeholder="tua-email@dominio.it">
       </div>
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Passwort</label>
         <input type="password" id="login-password" required class="w-full rounded border border-slate-300 text-xs p-2">
       </div>
       <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 rounded transition">
-        Accedi
+        Anmelden
       </button>
+      <p id="login-message" role="status" aria-live="polite" class="text-xs text-rose-700"></p>
     </form>
   </div>
 
@@ -33,14 +45,15 @@
 
     <!-- Header & Navigation -->
     <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-50">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
         <div class="flex items-center space-x-3">
           <span class="text-2xl font-bold tracking-wider">ATHLEDO</span>
           <span class="text-xs bg-emerald-800 px-2.5 py-1 rounded text-emerald-100 font-semibold" id="tenant-label">SPG Obervinschgau</span>
         </div>
         
         <!-- Navigazione Moduli -->
-        <nav class="hidden md:flex items-center space-x-1">
+        <nav class="order-last w-full flex items-center space-x-1 overflow-x-auto">
+          <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">🏥 Ärztliche Atteste</button>
           <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">📋 Anagrafica & Moduli</button>
           <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">⚽ Campi & Palestre</button>
           <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">🚌 Gestione Pulmini</button>
@@ -49,14 +62,14 @@
 
         <!-- Admin Tools & Lingua -->
         <div class="flex items-center space-x-3">
-          <button onclick="openFieldBuilderModal()" class="px-3 py-1 bg-emerald-800 hover:bg-emerald-900 text-emerald-100 text-xs font-semibold rounded border border-emerald-600 flex items-center gap-1 transition">
+          <button id="manage-fields" onclick="openFieldBuilderModal()" class="hidden px-3 py-1 bg-emerald-800 hover:bg-emerald-900 text-emerald-100 text-xs font-semibold rounded border border-emerald-600 flex items-center gap-1 transition">
             <span>⚙️</span> <span data-i18n="btn_manage_fields">Campi Dynamic</span>
           </button>
           <div class="flex items-center space-x-1 border-l border-emerald-600 pl-3">
             <button id="lang-it" onclick="setLanguage('it')" class="px-2.5 py-1 bg-white text-emerald-800 font-bold rounded text-xs transition">IT</button>
             <button id="lang-de" onclick="setLanguage('de')" class="px-2.5 py-1 bg-emerald-800/60 text-white font-bold rounded text-xs transition">DE</button>
           </div>
-          <button onclick="handleLogout()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded text-xs transition">Esci</button>
+          <button onclick="handleLogout()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded text-xs transition" data-i18n="logout">Abmelden</button>
         </div>
       </div>
     </header>
@@ -64,8 +77,18 @@
     <!-- MAIN CONTENT -->
     <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full space-y-6">
 
+      <div id="section-certificates" class="space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 text-sm">
+          <a id="parent-link" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold underline" data-i18n="parent_link">Link zum Einreichen für Eltern öffnen</a>
+          <p class="text-xs text-slate-600 mt-1" data-i18n="parent_link_notice">Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.</p>
+        </div>
+        <iframe id="certificates-frame" title="Archiv für ärztliche Atteste" class="w-full min-h-[800px] border-0 rounded-xl"></iframe>
+      </div>
+
+      <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Demobereich: Beispieldaten, keine echten Vereinsdaten. Änderungen werden nicht dauerhaft gespeichert. Plätze und Fahrzeuge sind nur zur Ansicht. Bitte keine echten personenbezogenen Daten eingeben.</p>
+
       <!-- SEZIONE 1: ANAGRAFICA ATLETI -->
-      <div id="section-athletes" class="space-y-6">
+      <div id="section-athletes" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
             <p class="text-sm font-medium text-slate-500" data-i18n="total_athletes">Atleti Tesserati</p>
@@ -447,7 +470,9 @@
     const SUPABASE_URL = 'https://qnwtpqwlovdwtjbuqppu.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4';
     
-    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { storageKey: 'athledo-certificati-auth' }
+    }) : null;
 
     const FACILITIES_API_URL = 'http://localhost:3000/api/facilities';
     const API_URL = 'http://localhost:3000/api/buses';
@@ -455,6 +480,11 @@
 
     const i18n = {
       it: {
+        nav_certificates: "🏥 Certificati medici",
+        parent_link: "Apri il link di invio per i genitori",
+        parent_link_notice: "L'invio funziona solo se è stato abilitato per l'associazione.",
+        logout: "Esci",
+        demo_notice: "Area demo: dati di esempio, non dati reali dell'associazione. Le modifiche non vengono salvate in modo permanente. Campi e pulmini sono in sola visualizzazione. Non inserire dati personali reali.",
         nav_athletes: "📋 Anagrafica & Moduli",
         nav_facilities: "⚽ Campi & Palestre",
         nav_fleet: "🚌 Gestione Pulmini",
@@ -510,6 +540,11 @@
         status_pending: "In Sospeso"
       },
       de: {
+        nav_certificates: "🏥 Ärztliche Atteste",
+        parent_link: "Link zum Einreichen für Eltern öffnen",
+        parent_link_notice: "Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.",
+        logout: "Abmelden",
+        demo_notice: "Demobereich: Beispieldaten, keine echten Vereinsdaten. Änderungen werden nicht dauerhaft gespeichert. Plätze und Fahrzeuge sind nur zur Ansicht. Bitte keine echten personenbezogenen Daten eingeben.",
         nav_athletes: "📋 Mitglieder & Formulare",
         nav_facilities: "⚽ Plätze & Hallen",
         nav_fleet: "🚌 Kleinbusse Verwaltung",
@@ -566,85 +601,104 @@
       }
     };
 
-    let currentLang = 'it';
+    let currentLang = 'de';
     let currentSeason = 'summer';
+    let accessGeneration = 0;
     let dynamicFields = [];
     let buses = [];
     let facilities = [];
     let athletes = [
       { name: "Lukas Hofer", email: "lukas.hofer@example.com", club: "ASV Burgeis", lang: "IT", status: "Attivo", customFields: {} },
-      { name: "Mario Rosi", email: "ulivieril@gmail.com", club: "ASV Mals", lang: "IT", status: "Attivo", customFields: {} }
+      { name: "Mario Rosi", email: "mario.rossi@example.test", club: "ASV Mals", lang: "IT", status: "Attivo", customFields: {} }
     ];
 
     // ---- GESTIONE LOGIN & SESSIONE SUPABASE ----
     window.handleLogin = async function() {
-      const emailInput = document.getElementById('login-email');
-      const passwordInput = document.getElementById('login-password');
-      
-      if (!emailInput || !passwordInput) return;
-
-      const email = emailInput.value;
-      const password = passwordInput.value;
-
-      if (!supabaseClient) {
-        alert("Supabase non è configurato correttamente.");
+      const message = document.getElementById('login-message');
+      const clubCode = document.getElementById('login-club').value;
+      message.textContent = '';
+      if (!supabaseClient || !clubCode) {
+        message.textContent = 'Bitte einen Verein auswählen und den Dienst erneut versuchen.';
         return;
       }
-
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-      if (error) {
-        alert('Errore di accesso: ' + error.message);
-      } else {
-        location.reload();
+      try {
+        const { error } = await supabaseClient.auth.signInWithPassword({
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value
+        });
+        document.getElementById('login-password').value = '';
+        if (error) throw error;
+        const destination = new URL(location.href);
+        destination.searchParams.set('associazione', clubCode);
+        location.assign(destination.href);
+      } catch (error) {
+        console.error('Anmeldung fehlgeschlagen:', error);
+        message.textContent = 'Anmeldung fehlgeschlagen. Bitte die Zugangsdaten prüfen.';
       }
     };
 
     async function handleLogout() {
-      if (supabaseClient) await supabaseClient.auth.signOut();
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        alert('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');
+        return;
+      }
       location.reload();
     }
 
     async function checkAccess() {
-      if (!supabaseClient) return;
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      
+      const generation = ++accessGeneration;
       const loginContainer = document.getElementById('login-container');
       const appContent = document.getElementById('app-content');
-
-      if (!session) {
-        if (loginContainer) loginContainer.classList.remove('hidden');
-        if (appContent) appContent.classList.add('hidden');
-      } else {
-        if (loginContainer) loginContainer.classList.add('hidden');
-        if (appContent) appContent.classList.remove('hidden');
-        
-        const allowedEmail = "info@seron.one";
-        if (session.user.email !== allowedEmail) {
-          alert("Utente non autorizzato.");
-          await supabaseClient.auth.signOut();
-          location.reload();
-        }
+      const message = document.getElementById('login-message');
+      const clubSelect = document.getElementById('login-club');
+      const clubCode = new URL(location.href).searchParams.get('associazione');
+      if (clubCode) clubSelect.value = clubCode;
+      const selectedCode = clubSelect.value;
+      const selectedName = clubSelect.options[clubSelect.selectedIndex]?.textContent;
+      if (!supabaseClient) {
+        message.textContent = 'Der Dienst ist nicht verfügbar.';
+        return false;
+      }
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (generation !== accessGeneration) return false;
+        if (error) throw error;
+        if (!data.session || !selectedCode) return false;
+        const result = await supabaseClient.rpc('elenco_certificati_associazione', {
+          p_codice: selectedCode
+        }).range(0, 0);
+        if (generation !== accessGeneration) return false;
+        if (result.error) throw result.error;
+        document.getElementById('tenant-label').textContent = selectedName;
+        const archive = new URL('archivio-certificati.html', location.href);
+        archive.searchParams.set('associazione', selectedCode);
+        document.getElementById('certificates-frame').src = archive.href;
+        const submission = new URL('certificato-mals.html', location.href);
+        submission.searchParams.set('associazione', selectedCode);
+        document.getElementById('parent-link').href = submission.href;
+        loginContainer.classList.add('hidden');
+        appContent.classList.remove('hidden');
+        return true;
+      } catch (error) {
+        if (generation !== accessGeneration) return false;
+        console.error('Zugriff auf Verein fehlgeschlagen:', error);
+        message.textContent = 'Der Verein ist nicht verfügbar oder das Konto ist nicht berechtigt.';
+        return false;
       }
     }
 
     // ---- NAVIGAZIONE E MODULI ----
     window.switchTab = function(tab) {
-      document.getElementById('section-athletes').classList.add('hidden');
-      document.getElementById('section-facilities').classList.add('hidden');
-      document.getElementById('section-fleet').classList.add('hidden');
-      document.getElementById('section-treasury').classList.add('hidden');
-
-      document.getElementById('tab-athletes').className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100";
-      document.getElementById('tab-facilities').className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100";
-      document.getElementById('tab-fleet').className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100";
-      document.getElementById('tab-treasury').className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100";
-
+      for (const name of ['certificates', 'athletes', 'facilities', 'fleet', 'treasury']) {
+        document.getElementById(`section-${name}`).classList.add('hidden');
+        document.getElementById(`tab-${name}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap";
+      }
       document.getElementById(`section-${tab}`).classList.remove('hidden');
-      document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white";
-
-      if(tab === 'facilities') loadFacilities();
-      if(tab === 'fleet') loadBuses();
+      document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap";
+      document.getElementById('demo-notice').classList.toggle('hidden', tab === 'certificates');
+      document.getElementById('manage-fields').classList.toggle('hidden', tab === 'certificates');
     };
 
     window.setSeason = function(season) {
@@ -1184,10 +1238,25 @@
 
     // Inizializzazione al caricamento della pagina
     window.addEventListener('DOMContentLoaded', async () => {
+      if (supabaseClient) {
+        supabaseClient.auth.onAuthStateChange(event => {
+          if (event === 'SIGNED_OUT') {
+            accessGeneration++;
+            document.getElementById('certificates-frame').src = 'about:blank';
+            document.getElementById('app-content').classList.add('hidden');
+            document.getElementById('login-container').classList.remove('hidden');
+          }
+        });
+      }
+      for (const id of ['facility-form', 'bus-form']) {
+        document.getElementById(id).querySelectorAll('input, select, button').forEach(element => {
+          element.disabled = true;
+        });
+      }
+      setLanguage('de');
+      renderFacilitiesTable();
+      renderBuses();
       await checkAccess();
-      renderAthletes();
-      loadBuses();
-      loadFacilities();
     });
   </script>
 </body>
