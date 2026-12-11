@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ärztliches Attest einreichen - Athledo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
+  <main class="max-w-xl mx-auto my-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+    <p class="text-emerald-700 font-bold text-sm">ATHLEDO</p>
+    <p id="club" class="text-sm text-slate-600 mt-1"></p>
+    <h1 class="text-2xl font-bold mt-2">Ärztliches Attest einreichen</h1>
+    <p class="text-sm text-slate-600 mt-2">Bitte die Angaben ausfüllen und das Attest als PDF hochladen. Der Verein überprüft das Ablaufdatum.</p>
+    <form id="form" class="space-y-4 mt-6">
+      <label class="block text-sm font-medium">Vor- und Nachname des Kindes
+        <input id="atleta" required maxlength="150" autocomplete="off" class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <label class="block text-sm font-medium">Vor- und Nachname des Elternteils oder Erziehungsberechtigten
+        <input id="genitore" required maxlength="150" autocomplete="name" class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <label class="block text-sm font-medium">E-Mail des Elternteils oder Erziehungsberechtigten
+        <input id="email" type="email" required maxlength="254" autocomplete="email" class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <label class="block text-sm font-medium">Ablaufdatum des Attests
+        <input id="scadenza" type="date" required class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <label class="block text-sm font-medium">Attest als PDF (höchstens 5 MB)
+        <input id="pdf" type="file" accept=".pdf,application/pdf" required class="block w-full mt-1 text-sm">
+      </label>
+      <p class="text-xs text-slate-600">Das Dokument enthält Gesundheitsdaten. Bitte vor dem Absenden die Datenschutzhinweise des Vereins lesen.</p>
+      <button id="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-lg">Attest einreichen</button>
+      <p id="message" role="status" aria-live="polite" class="text-sm"></p>
+    </form>
+  </main>
+  <script>
+    const url = 'https://qnwtpqwlovdwtjbuqppu.supabase.co';
+    const key = 'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4';
+    const client = window.supabase && window.supabase.createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const form = document.getElementById('form');
+    const message = document.getElementById('message');
+    const clubCode = new URLSearchParams(window.location.search).get('associazione');
+    const validClubCode = clubCode && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clubCode);
+    if (validClubCode) {
+      document.getElementById('club').textContent = 'Vereinscode: ' + clubCode;
+    } else {
+      document.getElementById('submit').disabled = true;
+      message.textContent = 'Der Vereinslink ist ungültig. Bitte den Verein kontaktieren.';
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = document.getElementById('submit');
+      const file = document.getElementById('pdf').files[0];
+      message.textContent = '';
+      if (!validClubCode) {
+        message.textContent = 'Der Vereinslink ist ungültig. Bitte den Verein kontaktieren.';
+        return;
+      }
+      if (!client) {
+        message.textContent = 'Der Dienst ist nicht verfügbar. Bitte später erneut versuchen.';
+        return;
+      }
+      if (!file || file.size > 5 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.pdf')) {
+        message.textContent = 'Bitte eine PDF-Datei mit höchstens 5 MB auswählen.';
+        return;
+      }
+      button.disabled = true;
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') {
+          message.textContent = 'Die ausgewählte Datei ist keine gültige PDF-Datei.';
+          return;
+        }
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 32768) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        }
+        const { error } = await client.rpc('invia_certificato_associazione', {
+          p_codice: clubCode,
+          p_atleta: document.getElementById('atleta').value.trim(),
+          p_genitore: document.getElementById('genitore').value.trim(),
+          p_email: document.getElementById('email').value.trim(),
+          p_scadenza: document.getElementById('scadenza').value,
+          p_pdf_base64: btoa(binary)
+        });
+        if (error) throw error;
+        form.reset();
+        message.textContent = 'Das Attest wurde erfolgreich eingereicht.';
+      } catch (error) {
+        console.error('Invio certificato non riuscito:', error);
+        message.textContent = 'Die Übermittlung ist fehlgeschlagen. Bitte erneut versuchen oder den Verein kontaktieren.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
