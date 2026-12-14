@@ -49,6 +49,13 @@
         <p class="text-xs text-slate-600 mt-2">Der Verein prüft jede Anfrage, bevor Inhalte sichtbar werden.</p>
       </div>
 
+      <div id="fees-section" class="hidden bg-white p-6 rounded-xl border">
+        <h2 class="font-bold">Beiträge</h2>
+        <ul id="fees" class="mt-3 space-y-3"></ul>
+        <p id="no-fees" class="hidden text-sm text-slate-600 mt-3">Keine Beiträge vorhanden.</p>
+        <p id="fees-note" class="hidden text-xs text-slate-600 mt-3">Online-Zahlungen sind für diesen Verein noch nicht aktiviert. Bitte den Verein kontaktieren.</p>
+      </div>
+
       <div class="bg-white p-6 rounded-xl border">
         <h2 class="font-bold">Mitteilungen, Termine und Spiele</h2>
         <ul id="contents" class="mt-3 space-y-4"></ul>
@@ -56,6 +63,7 @@
       </div>
     </section>
 
+    <p id="payment-notice" role="status" aria-live="polite" class="hidden text-sm bg-white border rounded-xl p-4"></p>
     <p id="message" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
   </main>
   <script>
@@ -70,6 +78,7 @@
     const typeLabels = { message: 'Mitteilung', event: 'Termin', match: 'Spiel' };
     const statusLabels = { pending: 'in Prüfung', approved: 'freigegeben', rejected: 'abgelehnt' };
     let portalGeneration = 0;
+    const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 
     const clubCode = new URLSearchParams(window.location.search).get('associazione');
     const validClubCode = clubCode && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clubCode);
@@ -127,6 +136,8 @@
           }
           contents.appendChild(li);
         }
+        await loadFees(generation);
+        if (generation !== portalGeneration) return;
         document.getElementById('no-children').classList.toggle('hidden', data.figli.length !== 0);
         document.getElementById('no-contents').classList.toggle('hidden', data.contenuti.length !== 0);
         login.classList.add('hidden');
@@ -136,6 +147,64 @@
         console.error('Caricamento portale non riuscito:', error);
         showLogin();
         message.textContent = 'Das Portal ist nicht verfügbar. Bitte später erneut versuchen.';
+      }
+    }
+
+    // Die Beiträge sind optional: fehlt pagamenti.sql, bleibt der Rest des Portals nutzbar.
+    async function loadFees(generation) {
+      const section = document.getElementById('fees-section');
+      const list = document.getElementById('fees');
+      list.replaceChildren();
+      try {
+        const { data, error } = await client.rpc('pagamenti_genitore', { p_codice: clubCode });
+        if (generation !== portalGeneration) return;
+        if (error) throw error;
+        for (const fee of data.dovute) {
+          const li = item('li', '', 'flex flex-wrap items-center gap-3 border-t pt-3');
+          const text = item('div', '', 'flex-1 min-w-[12rem]');
+          text.appendChild(item('p', fee.titolo + ' · ' + fee.atleta, 'font-semibold text-sm'));
+          const details = [euro.format(fee.importo_centesimi / 100)];
+          if (fee.scadenza) details.push('fällig am ' + new Date(fee.scadenza).toLocaleDateString('de-DE'));
+          text.appendChild(item('p', details.join(' · '), 'text-sm text-slate-600'));
+          li.appendChild(text);
+          if (fee.stato === 'paid') {
+            li.appendChild(item('span', 'Bezahlt', 'text-sm font-semibold text-emerald-700'));
+          } else if (data.attivo) {
+            const button = item('button', 'Jetzt bezahlen', 'bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm');
+            button.addEventListener('click', () => pay(fee.id, button));
+            li.appendChild(button);
+          } else {
+            li.appendChild(item('span', 'Offen', 'text-sm font-semibold text-amber-700'));
+          }
+          list.appendChild(li);
+        }
+        document.getElementById('no-fees').classList.toggle('hidden', data.dovute.length !== 0);
+        document.getElementById('fees-note').classList.toggle('hidden', data.attivo || !data.dovute.some(f => f.stato === 'open'));
+        section.classList.remove('hidden');
+      } catch (error) {
+        console.error('Beiträge nicht verfügbar:', error);
+        section.classList.add('hidden');
+      }
+    }
+
+    async function pay(feeId, button) {
+      message.textContent = '';
+      button.disabled = true;
+      const back = new URL(window.location.href);
+      back.search = '';
+      back.hash = '';
+      back.searchParams.set('associazione', clubCode);
+      try {
+        const { data, error } = await client.functions.invoke('create-checkout', {
+          body: { codice: clubCode, dovuto_id: feeId, ritorno: back.href }
+        });
+        if (error) throw error;
+        if (typeof data.url !== 'string' || !data.url.startsWith('https://checkout.stripe.com/')) throw new Error('url');
+        window.location.assign(data.url);
+      } catch (error) {
+        console.error('Checkout non riuscito:', error);
+        button.disabled = false;
+        message.textContent = 'Die Zahlung konnte nicht gestartet werden. Bitte später erneut versuchen.';
       }
     }
 
@@ -205,6 +274,19 @@
       if (error) message.textContent = 'Abmeldung fehlgeschlagen. Bitte erneut versuchen.';
     });
 
+    const paymentResult = new URLSearchParams(window.location.search).get('pagamento');
+    if (paymentResult) {
+      const clean = new URL(window.location.href);
+      clean.searchParams.delete('pagamento');
+      window.history.replaceState(null, '', clean.href);
+      const notice = document.getElementById('payment-notice');
+      notice.classList.remove('hidden');
+      notice.classList.add(paymentResult === 'ok' ? 'text-emerald-700' : 'text-slate-700');
+      notice.textContent = paymentResult === 'ok'
+        ? 'Vielen Dank! Die Zahlung wird bestätigt und erscheint in Kürze als „Bezahlt“.'
+        : 'Die Zahlung wurde abgebrochen.';
+    }
+
     if (client && validClubCode) {
       client.auth.onAuthStateChange(event => {
         if (event === 'SIGNED_OUT') {
@@ -212,6 +294,8 @@
           document.getElementById('children').replaceChildren();
           document.getElementById('requests').replaceChildren();
           document.getElementById('contents').replaceChildren();
+          document.getElementById('fees').replaceChildren();
+          document.getElementById('fees-section').classList.add('hidden');
           showLogin();
           message.textContent = '';
         }
