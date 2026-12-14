@@ -177,20 +177,6 @@ function openDashboard(search, client) {
     }
     return elements.get(id);
   }
-  const club = element('login-club');
-  club.options = [
-    { value: '', textContent: 'Bitte Verein auswählen' },
-    { value: 'spg-obervinschgau', textContent: 'SPG Obervinschgau' },
-    { value: 'asv-mals', textContent: 'ASV Mals' }
-  ];
-  club.selectedIndex = 0;
-  Object.defineProperty(club, 'value', {
-    get() { return this.options[this.selectedIndex].value; },
-    set(value) {
-      const index = this.options.findIndex(option => option.value === value);
-      this.selectedIndex = index < 0 ? 0 : index;
-    }
-  });
   let clientOptions;
   const handlers = {};
   const context = {
@@ -233,6 +219,27 @@ test('dashboard initialization opens the archive and keeps demo API forms disabl
   assert.equal(dashboard.element('app-content').classList.contains('hidden'), false);
   assert.equal(dashboard.element('facility-form').controls[0].disabled, true);
   assert.equal(dashboard.element('bus-form').controls[0].disabled, true);
+});
+
+test('dashboard has no association picker and requires an association-specific link', async () => {
+  const client = {
+    auth: { async getSession() { return { data: { session: {} }, error: null }; } },
+    rpc() { assert.fail('must not authorize without an association code'); }
+  };
+  const dashboard = openDashboard('', client);
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.doesNotMatch(html, /id="login-club"/);
+  assert.equal(await vm.runInContext('checkAccess()', dashboard.context), false);
+  assert.match(dashboard.element('login-message').textContent, /Zugangslink/);
+});
+
+test('WhatsApp schedule preview follows the German interface language', () => {
+  const dashboard = openDashboard('', {});
+  dashboard.context.generateWhatsAppPreview();
+  const preview = dashboard.element('whatsapp-output').innerHTML;
+  assert.match(preview, /Platzbelegung/);
+  assert.match(preview, /Bitte die angegebenen Zeiten einhalten/);
+  assert.doesNotMatch(preview, /Assegnazione Campo|Si prega di rispettare/);
 });
 
 test('dashboard authorizes the selected association and embeds its archive', async () => {
@@ -285,10 +292,10 @@ test('changing the selection during authorization cannot change the authorized a
   const dashboard = openDashboard('?associazione=spg-obervinschgau', client);
   const pending = vm.runInContext('checkAccess()', dashboard.context);
   await new Promise(resolve => setImmediate(resolve));
-  dashboard.element('login-club').value = 'asv-mals';
+  dashboard.context.location.href = 'https://example.test/athledo/dashboard?associazione=asv-mals';
   finishRequest({ data: [], error: null });
   assert.equal(await pending, true);
-  assert.equal(dashboard.element('tenant-label').textContent, 'SPG Obervinschgau');
+  assert.equal(dashboard.element('tenant-label').textContent, 'spg-obervinschgau');
   assert.match(dashboard.element('certificates-frame').src, /associazione=spg-obervinschgau$/);
 });
 
@@ -299,8 +306,7 @@ test('dashboard sign-in carries the selected association to the authorization ch
       async signInWithPassword(value) { credentials = value; return { error: null }; }
     }
   };
-  const dashboard = openDashboard('', client);
-  dashboard.element('login-club').value = 'spg-obervinschgau';
+  const dashboard = openDashboard('?associazione=spg-obervinschgau', client);
   dashboard.element('login-email').value = 'admin@example.test';
   dashboard.element('login-password').value = 'test-password';
   await dashboard.context.handleLogin();
@@ -308,4 +314,110 @@ test('dashboard sign-in carries the selected association to the authorization ch
   assert.equal(dashboard.element('login-password').value, '');
   assert.equal(dashboard.context.location.destination,
     'https://example.test/athledo/dashboard?associazione=spg-obervinschgau');
+});
+
+function parentClient(portal, calls = []) {
+  return {
+    auth: {
+      onAuthStateChange() {},
+      async getSession() { return { data: { session: null } }; },
+      async signInWithPassword() { return { error: null }; },
+      async signUp() { return { data: { session: null }, error: null }; }
+    },
+    async rpc(name, args) {
+      calls.push({ name, args });
+      return { data: name === 'portale_genitore' ? portal : null, error: null };
+    }
+  };
+}
+
+test('parent portal links without a valid association cannot log in', async () => {
+  for (const search of ['', '?associazione=Invalid!']) {
+    const page = openPage('famiglie.html', search, parentClient({}));
+    assert.equal(page['login-button'].disabled, true);
+    await page.login.handlers.submit({ preventDefault() {} });
+    assert.match(page.message.textContent, /Vereinslink ist ungültig/);
+  }
+});
+
+test('parent portal loads children and team content for the association', async () => {
+  const calls = [];
+  const portal = {
+    figli: [{ id: 1, nome: 'Test Kind', squadra: 'U17' }],
+    richieste: [{ nome: 'Anderes Kind', stato: 'pending' }],
+    contenuti: [{ id: 5, tipo: 'match', titolo: 'Heimspiel', descrizione: '', inizio: '2027-01-10T15:00:00Z',
+      luogo: 'Mals', risultato: '', squadra: 'U17', convocati: ['Test Kind'] }]
+  };
+  const page = openPage('famiglie.html', '?associazione=spg-obervinschgau', parentClient(portal, calls));
+  await page.login.handlers.submit({ preventDefault() {} });
+  assert.equal(calls[0].name, 'portale_genitore');
+  assert.equal(calls[0].args.p_codice, 'spg-obervinschgau');
+  assert.equal(page.children.children.length, 1);
+  assert.equal(page.children.children[0].textContent, 'Test Kind (U17)');
+  assert.match(page.requests.children[0].textContent, /Anderes Kind: in Prüfung/);
+  assert.equal(page.contents.children.length, 1);
+});
+
+test('parent portal sends a child request and reloads', async () => {
+  const calls = [];
+  const page = openPage('famiglie.html', '?associazione=spg-obervinschgau',
+    parentClient({ figli: [], richieste: [], contenuti: [] }, calls));
+  page['child-name'].value = '  Neues Kind ';
+  await page['request-form'].handlers.submit({ preventDefault() {} });
+  assert.equal(calls[0].name, 'portale_richiesta_figlio');
+  assert.equal(calls[0].args.p_codice, 'spg-obervinschgau');
+  assert.equal(calls[0].args.p_nome, 'Neues Kind');
+  assert.equal(calls[1].name, 'portale_genitore');
+});
+
+test('parent registration asks for e-mail confirmation when no session is returned', async () => {
+  const page = openPage('famiglie.html', '?associazione=spg-obervinschgau', parentClient({}));
+  await page['register-button'].click();
+  assert.match(page.message.textContent, /bestätigen/);
+});
+
+test('installable app files exist and the pages load them', () => {
+  for (const file of ['sw.js', 'pwa.js', 'icon-192.png', 'icon-512.png']) {
+    assert.ok(fs.existsSync(file), file + ' is missing');
+  }
+  for (const page of ['famiglie.html', 'index.html']) {
+    assert.match(fs.readFileSync(page, 'utf8'), /<script src="pwa\.js"><\/script>/);
+  }
+  const redirects = fs.readFileSync('_redirects', 'utf8');
+  for (const file of ['sw.js', 'pwa.js', 'icon-192.png', 'icon-512.png']) {
+    assert.ok(redirects.includes('/athledo/' + file + ' /' + file), file + ' is not routed on Cloudflare');
+  }
+});
+
+test('pwa.js builds a manifest scoped to the current page and registers the service worker', () => {
+  const head = [];
+  const registered = [];
+  let manifestText;
+  const context = {
+    window: {
+      location: { href: 'https://example.test/athledo/famiglie?associazione=spg-obervinschgau#x' },
+      matchMedia: () => ({ matches: false }),
+      addEventListener() {}
+    },
+    document: {
+      head: { append: el => head.push(el) },
+      body: { append() {} },
+      createElement: () => ({ style: {}, append() {}, addEventListener() {} })
+    },
+    navigator: {
+      userAgent: 'Mozilla/5.0 (Linux; Android 14)',
+      serviceWorker: { register: async url => { registered.push(url); } }
+    },
+    URL: class extends URL { static createObjectURL(blob) { manifestText = blob.text(); return 'blob:test'; } },
+    Blob, JSON, Object, console
+  };
+  vm.runInNewContext(fs.readFileSync('pwa.js', 'utf8'), context);
+  assert.deepEqual(registered, ['https://example.test/athledo/sw.js']);
+  assert.equal(head.find(el => el.rel === 'manifest').href, 'blob:test');
+  return manifestText.then(text => {
+    const manifest = JSON.parse(text);
+    assert.equal(manifest.start_url, 'https://example.test/athledo/famiglie?associazione=spg-obervinschgau');
+    assert.equal(manifest.scope, 'https://example.test/athledo/');
+    assert.equal(manifest.icons[0].src, 'https://example.test/athledo/icon-192.png');
+  });
 });

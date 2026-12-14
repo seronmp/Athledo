@@ -3,37 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Athledo - SaaS Gestionale Sportivo</title>
+  <title>Athledo - Vereinsverwaltung</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SDK di Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+  <div class="pitch-watermark" aria-hidden="true">
+    <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#15803d" stroke-width="3">
+        <rect x="80" y="55" width="1040" height="690" rx="28"/>
+        <path d="M600 55v690M80 400h1040"/>
+        <circle cx="600" cy="400" r="118"/>
+        <circle cx="600" cy="400" r="5" fill="#15803d"/>
+        <path d="M80 250h170v300H80m1040-300h-170v300h170"/>
+        <path d="M80 320h72v160H80m1040-160h-72v160h72"/>
+        <circle cx="250" cy="400" r="5" fill="#15803d"/>
+        <circle cx="950" cy="400" r="5" fill="#15803d"/>
+      </g>
+      <g transform="translate(945 545) rotate(-17)" stroke="#15803d" stroke-width="3">
+        <circle cx="0" cy="0" r="74" fill="#fff" fill-opacity=".72"/>
+        <path d="m0-28 27 20-10 32h-34L-27-8zM-27-8l-24-17m78 17 24-17M-17 24l-8 39m42-39 8 39M-34 24l-36 12m70-12 36 12"/>
+      </g>
+    </svg>
+  </div>
 
   <!-- 1. SCHERMATA DI LOGIN -->
   <div id="login-container" class="max-w-md mx-auto mt-20 bg-white p-6 rounded-xl shadow-md border border-slate-200">
     <h3 class="text-sm font-bold text-slate-800 mb-4">🔐 Athledo - Anmeldung für Vereine</h3>
     <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-3">
       <div>
-        <label for="login-club" class="block text-xs font-medium text-slate-600 mb-1">Verein</label>
-        <select id="login-club" required class="w-full rounded border border-slate-300 text-xs p-2">
-          <option value="">Bitte Verein auswählen</option>
-          <option value="spg-obervinschgau">SPG Obervinschgau</option>
-          <option value="asv-mals">ASV Mals</option>
-          <option value="asv-taufers">ASV Taufers</option>
-          <option value="asv-burgeis">ASV Burgeis</option>
-          <option value="asv-laatsch">ASV Laatsch</option>
-        </select>
+        <p class="text-xs text-slate-600">Der Verein wird über Ihren persönlichen Zugangslink festgelegt.</p>
       </div>
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
-        <input type="email" id="login-email" required class="w-full rounded border border-slate-300 text-xs p-2" placeholder="tua-email@dominio.it">
+        <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="login_email">E-Mail</label>
+        <input type="email" id="login-email" required class="w-full rounded border border-slate-300 text-xs p-2" placeholder="admin@example.com">
       </div>
       <div>
         <label class="block text-xs font-medium text-slate-600 mb-1">Passwort</label>
         <input type="password" id="login-password" required class="w-full rounded border border-slate-300 text-xs p-2">
       </div>
-      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 rounded transition">
+      <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2 rounded transition">
         Anmelden
       </button>
       <p id="login-message" role="status" aria-live="polite" class="text-xs text-rose-700"></p>
@@ -114,7 +125,7 @@
             <!-- FILTRO RAPIDO & PULSANTE NUOVA ISCRIZIONE -->
             <div class="flex items-center gap-2">
               <select id="club-filter" onchange="renderAthletes()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="">Tutte le Associazioni</option>
+                <option value="" data-i18n="all_clubs">Alle Vereine</option>
                 <option value="Mals">ASV Mals</option>
                 <option value="Burgeis">ASV Burgeis</option>
                 <option value="Laatsch">ASV Laatsch</option>
@@ -174,8 +185,8 @@
                   <td class="p-3 font-mono font-bold">€ 150,00</td>
                   <td class="p-3"><span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-semibold" data-i18n="status_pending">In Sospeso</span></td>
                   <td class="p-3 text-right space-x-2">
-                    <button onclick="markAsPaid(this)" class="text-emerald-600 hover:underline font-semibold">Segna come Pagato</button>
-                    <button onclick="printReceipt('Lukas Hofer', '€ 150,00', 'ASV Burgeis')" class="text-slate-600 hover:text-slate-900 bg-slate-100 px-2 py-1 rounded font-medium">🖨️ Stampa PDF</button>
+                    <button onclick="markAsPaid(this)" class="text-emerald-600 hover:underline font-semibold" data-i18n="mark_paid">Als bezahlt markieren</button>
+                    <button onclick="printReceipt('Lukas Hofer', '€ 150,00', 'ASV Burgeis')" class="text-slate-600 hover:text-slate-900 bg-slate-100 px-2 py-1 rounded font-medium" data-i18n="print_pdf">🖨️ PDF drucken</button>
                   </td>
                 </tr>
               </tbody>
@@ -188,20 +199,20 @@
       <div id="section-facilities" class="hidden space-y-6">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="text-sm font-bold text-slate-800">📅 Piano Settimanale Campi & Palestre</h3>
-            <span class="text-xs text-slate-500 font-medium">Settimana: 07.09 - 13.09</span>
+            <h3 class="text-sm font-bold text-slate-800" data-i18n="week_plan">📅 Wochenplan für Sportplätze und Hallen</h3>
+            <span class="text-xs text-slate-500 font-medium" data-i18n="week_range">Woche: 07.09. – 13.09.</span>
           </div>
 
           <table class="w-full border-collapse text-center text-[10px]">
             <thead>
               <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
-                <th class="p-2 border-r border-slate-300 w-16">Ora</th>
-                <th class="p-2 border-r border-slate-300">Lunedì (Montag)</th>
-                <th class="p-2 border-r border-slate-300">Martedì (Dienstag)</th>
-                <th class="p-2 border-r border-slate-300">Mercoledì (Mittwoch)</th>
-                <th class="p-2 border-r border-slate-300">Giovedì (Donnerstag)</th>
-                <th class="p-2 border-r border-slate-300">Venerdì (Freitag)</th>
-                <th class="p-2">Sabato (Samstag)</th>
+                <th class="p-2 border-r border-slate-300 w-16" data-i18n="schedule_time">Uhrzeit</th>
+                <th class="p-2 border-r border-slate-300" data-i18n="monday">Montag</th>
+                <th class="p-2 border-r border-slate-300" data-i18n="tuesday">Dienstag</th>
+                <th class="p-2 border-r border-slate-300" data-i18n="wednesday">Mittwoch</th>
+                <th class="p-2 border-r border-slate-300" data-i18n="thursday">Donnerstag</th>
+                <th class="p-2 border-r border-slate-300" data-i18n="friday">Freitag</th>
+                <th class="p-2" data-i18n="saturday">Samstag</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
@@ -226,53 +237,53 @@
 
         <!-- Box Generatore WhatsApp -->
         <div id="wa-container" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">📱 Genera Orario per WhatsApp</h3>
+          <h3 class="text-sm font-bold text-slate-800 mb-3" data-i18n="whatsapp_title">📱 Trainingsplan für WhatsApp erstellen</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Squadra</label>
-              <input type="text" id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="Es. Allievi U17">
+              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="team_label">Mannschaft</label>
+              <input type="text" id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="z. B. U17" data-i18n-placeholder="team_placeholder">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Struttura / Campo</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="facility_label">Sportanlage / Platz</label>
               <select id="wa-facility" class="w-full rounded-lg border border-slate-300 text-xs p-2">
-                <option>Campo Principale</option>
-                <option>Campo Sintetico</option>
-                <option>Palestra Comunale</option>
+                <option data-i18n="main_pitch">Hauptplatz</option>
+                <option data-i18n="artificial_pitch">Kunstrasenplatz</option>
+                <option data-i18n="municipal_gym">Gemeindesporthalle</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Orario</label>
-              <input type="text" id="wa-time" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="Es. Martedì 18:00 - 19:30">
+              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="schedule_time">Uhrzeit</label>
+              <input type="text" id="wa-time" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="z. B. Dienstag 18:00–19:30" data-i18n-placeholder="time_placeholder">
             </div>
           </div>
-          <button onclick="generateWhatsAppPreview()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition">
-            Genera Anteprima WhatsApp 🚀
+          <button onclick="generateWhatsAppPreview()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition" data-i18n="whatsapp_generate">
+            WhatsApp-Vorschau erstellen 🚀
           </button>
         </div>
 
         <!-- Form Aggiunta/Modifica Strutture -->
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-          <h3 id="facility-form-title" class="text-base font-semibold text-slate-800">➕ Aggiungi / Modifica Struttura</h3>
+          <h3 id="facility-form-title" class="text-base font-semibold text-slate-800" data-i18n="facility_add">➕ Sportanlage hinzufügen / bearbeiten</h3>
           <form id="facility-form" onsubmit="handleFacilitySubmit(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <input type="hidden" id="facility-id">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome Struttura *</label>
-              <input type="text" id="facility-name" required placeholder="Es. Campo Sintetico Mals" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="facility_name">Name der Sportanlage *</label>
+              <input type="text" id="facility-name" required placeholder="z. B. Kunstrasenplatz Mals" data-i18n-placeholder="facility_name_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tipo *</label>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="facility_type">Art *</label>
               <select id="facility-type" class="w-full px-3 py-2 border rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="summer">☀️ Estiva (Campo)</option>
-                <option value="winter">❄️ Invernale (Palestra)</option>
+                <option value="summer" data-i18n="summer_facility">☀️ Sommer (Sportplatz)</option>
+                <option value="winter" data-i18n="winter_facility">❄️ Winter (Sporthalle)</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Orari / Note</label>
-              <input type="text" id="facility-schedule" placeholder="Es. Lun 17:00 U11" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="schedule_notes">Zeiten / Hinweise</label>
+              <input type="text" id="facility-schedule" placeholder="z. B. Mo. 17:00 U11" data-i18n-placeholder="facility_schedule_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
             <div class="flex items-end gap-2">
-              <button type="submit" id="facility-submit-btn" class="flex-1 py-2 px-4 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">Salva</button>
-              <button type="button" id="facility-cancel-btn" onclick="resetFacilityForm()" class="hidden py-2 px-3 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Annulla</button>
+              <button type="submit" id="facility-submit-btn" class="flex-1 py-2 px-4 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition" data-i18n="save">Speichern</button>
+              <button type="button" id="facility-cancel-btn" onclick="resetFacilityForm()" class="hidden py-2 px-3 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" data-i18n="cancel">Abbrechen</button>
             </div>
           </form>
         </div>
@@ -294,9 +305,9 @@
               <thead>
                 <tr class="bg-slate-100 text-slate-600 border-b">
                   <th class="p-3 border-r" data-i18n="th_facility">Struttura</th>
-                  <th class="p-3 border-r">Tipo</th>
-                  <th class="p-3 border-r">Orari / Dettagli</th>
-                  <th class="p-3 text-right">Azioni</th>
+                  <th class="p-3 border-r" data-i18n="type">Art</th>
+                  <th class="p-3 border-r" data-i18n="schedule_details">Zeiten / Details</th>
+                  <th class="p-3 text-right" data-i18n="th_actions">Aktionen</th>
                 </tr>
               </thead>
               <tbody id="facilities-tbody" class="divide-y divide-slate-100">
@@ -332,7 +343,7 @@
                 <input type="hidden" id="bus-id">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_name">Nome / Modello Pulmino *</label>
-                  <input type="text" id="bus-name" required placeholder="Es. Ford Transit 9 Posti" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <input type="text" id="bus-name" required placeholder="z. B. Ford Transit mit 9 Sitzplätzen" data-i18n-placeholder="bus_name_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                   <div>
@@ -346,7 +357,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_notes">Note / Attrezzatura</label>
-                  <textarea id="bus-notes" rows="3" placeholder="Es. Gancio traino, catene da neve..." class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                  <textarea id="bus-notes" rows="3" placeholder="z. B. Anhängerkupplung, Schneeketten ..." data-i18n-placeholder="bus_notes_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
                 </div>
                 <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg">
                   <span class="text-sm font-medium text-slate-700" data-i18n="bus_label_active">Mezzo Attivo / Disponibile</span>
@@ -383,12 +394,12 @@
         <input type="hidden" id="athlete-edit-index" value="-1">
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_athlete_name">Nome Atleta / Minore</label>
-          <input type="text" id="athleteName" placeholder="Es. Jonas Kofler" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+          <input type="text" id="athleteName" placeholder="z. B. Jonas Kofler" data-i18n-placeholder="athlete_name_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_parent_email">Email Genitore / Tutore</label>
-          <input type="email" id="parentEmail" placeholder="es. eltern@example.com" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+          <input type="email" id="parentEmail" placeholder="z. B. eltern@example.com" data-i18n-placeholder="parent_email_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
         </div>
 
         <div>
@@ -440,19 +451,19 @@
       <form onsubmit="handleAddDynamicField(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_field_it">Nome Campo (Italiano)</label>
-          <input type="text" id="fieldNameIT" placeholder="Es. Scadenza Visita Medica" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+          <input type="text" id="fieldNameIT" placeholder="z. B. italienische Feldbezeichnung" data-i18n-placeholder="field_name_it_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_field_de">Nome Campo (Tedesco)</label>
-          <input type="text" id="fieldNameDE" placeholder="Es. Ablauf Ärztliches Attest" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+          <input type="text" id="fieldNameDE" placeholder="z. B. Ablauf des ärztlichen Attests" data-i18n-placeholder="field_name_de_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_field_type">Tipo di Dato</label>
           <select id="fieldType" class="w-full px-3 py-2 border rounded-lg text-sm outline-none bg-white">
-            <option value="text">Testo libero (Text)</option>
-            <option value="email">Indirizzo Email</option>
-            <option value="date">Data (Date)</option>
-            <option value="checkbox">Spunta di conferma (Checkbox)</option>
+            <option value="text" data-i18n="field_type_text">Freitext</option>
+            <option value="email" data-i18n="field_type_email">E-Mail-Adresse</option>
+            <option value="date" data-i18n="field_type_date">Datum</option>
+            <option value="checkbox" data-i18n="field_type_checkbox">Bestätigungskästchen</option>
           </select>
         </div>
 
@@ -537,7 +548,96 @@
         th_amount: "Importo",
         btn_record_payment: "Registra Pagamento",
         status_paid: "Pagato",
-        status_pending: "In Sospeso"
+        status_pending: "In Sospeso",
+        login_email: "Email",
+        all_clubs: "Tutte le associazioni",
+        mark_paid: "Segna come pagato",
+        print_pdf: "🖨️ Stampa PDF",
+        week_plan: "📅 Piano settimanale di campi e palestre",
+        week_range: "Settimana: 07.09 - 13.09",
+        schedule_time: "Orario",
+        monday: "Lunedì",
+        tuesday: "Martedì",
+        wednesday: "Mercoledì",
+        thursday: "Giovedì",
+        friday: "Venerdì",
+        saturday: "Sabato",
+        whatsapp_title: "📱 Genera orario per WhatsApp",
+        team_label: "Squadra",
+        team_placeholder: "Es. Allievi U17",
+        facility_label: "Struttura / campo",
+        main_pitch: "Campo principale",
+        artificial_pitch: "Campo sintetico",
+        municipal_gym: "Palestra comunale",
+        time_placeholder: "Es. martedì 18:00 - 19:30",
+        whatsapp_generate: "Genera anteprima WhatsApp 🚀",
+        whatsapp_assignment: "Assegnazione campo",
+        team_fallback: "Squadra",
+        facility_fallback: "Campo",
+        time_fallback: "Orario",
+        training_reminder: "Si prega di rispettare gli orari indicati. Buon allenamento!",
+        whatsapp_preview: "Anteprima testo WhatsApp:",
+        whatsapp_send: "Invia direttamente su WhatsApp 🚀",
+        facility_add: "➕ Aggiungi / modifica struttura",
+        facility_edit: "✏️ Modifica struttura",
+        facility_name: "Nome struttura *",
+        facility_name_placeholder: "Es. campo sintetico Mals",
+        facility_type: "Tipo *",
+        summer_facility: "☀️ Estiva (campo)",
+        winter_facility: "❄️ Invernale (palestra)",
+        schedule_notes: "Orari / note",
+        facility_schedule_placeholder: "Es. lun 17:00 U11",
+        save: "Salva",
+        update: "Aggiorna",
+        cancel: "Annulla",
+        type: "Tipo",
+        schedule_details: "Orari / dettagli",
+        no_facilities: "Nessuna struttura trovata per questa stagione.",
+        edit: "Modifica",
+        delete: "Elimina",
+        delete_facility_confirm: "Sei sicuro di voler eliminare questa struttura?",
+        save_facility_error: "Errore durante il salvataggio della struttura.",
+        delete_facility_error: "Errore durante l'eliminazione.",
+        no_custom_fields: "Nessun campo personalizzato configurato.",
+        no_athletes: "Nessun atleta registrato per questa associazione.",
+        status_active: "Attivo",
+        athlete_delete_confirm: "Sei sicuro di voler eliminare questo atleta?",
+        bus_name_placeholder: "Es. Ford Transit 9 posti",
+        bus_notes_placeholder: "Es. gancio traino, catene da neve...",
+        athlete_name_placeholder: "Es. Jonas Kofler",
+        field_type_text: "Testo libero",
+        field_type_email: "Indirizzo email",
+        field_type_date: "Data",
+        field_type_checkbox: "Casella di conferma",
+        parent_email_placeholder: "es. eltern@example.com",
+        field_name_it_placeholder: "Es. denominazione del campo in italiano",
+        field_name_de_placeholder: "Es. scadenza del certificato medico",
+        no_buses: "Nessun pulmino registrato per questa associazione.",
+        unnamed_bus: "Senza nome",
+        plate_label: "Targa",
+        seats_label: "Posti",
+        notes_label: "Note",
+        bus_delete_confirm: "Sei sicuro di voler eliminare questo pulmino?",
+        bus_save_error: "Errore durante il salvataggio del pulmino.",
+        bus_delete_error: "Errore durante l'eliminazione.",
+        athlete_receipt_title: "Ricevuta quota associativa",
+        athlete_label: "Atleta",
+        association_label: "Associazione",
+        amount_label: "Importo",
+        reason_label: "Causale",
+        fee_reason: "Quota di iscrizione alla stagione sportiva",
+        date_label: "Data",
+        paid_label: "Pagato",
+        cashier_signature: "Firma del cassiere",
+        editing_bus_title: "✏️ Modifica scheda pulmino",
+        save_changes: "Salva modifiche",
+        confirm_receipt: "Conferma e genera ricevuta",
+        athlete_modal_edit: "Modifica atleta",
+        athlete_modal_new: "Nuova iscrizione e ricevuta",
+        summer: "Estate",
+        winter: "Inverno",
+        field_name_required: "Inserisci almeno il nome del campo in italiano.",
+        field_already_exists: "Esiste già un campo dinamico con questo nome."
       },
       de: {
         nav_certificates: "🏥 Ärztliche Atteste",
@@ -597,11 +697,101 @@
         th_amount: "Betrag",
         btn_record_payment: "Zahlung erfassen",
         status_paid: "Bezahlt",
-        status_pending: "Ausstehend"
+        status_pending: "Ausstehend",
+        login_email: "E-Mail-Adresse",
+        all_clubs: "Alle Vereine",
+        mark_paid: "Als bezahlt markieren",
+        print_pdf: "🖨️ PDF drucken",
+        week_plan: "📅 Wochenplan für Sportplätze und Hallen",
+        week_range: "Woche: 07.09. – 13.09.",
+        schedule_time: "Uhrzeit",
+        monday: "Montag",
+        tuesday: "Dienstag",
+        wednesday: "Mittwoch",
+        thursday: "Donnerstag",
+        friday: "Freitag",
+        saturday: "Samstag",
+        whatsapp_title: "📱 Trainingsplan für WhatsApp erstellen",
+        team_label: "Mannschaft",
+        team_placeholder: "z. B. U17",
+        facility_label: "Sportanlage / Platz",
+        main_pitch: "Hauptplatz",
+        artificial_pitch: "Kunstrasenplatz",
+        municipal_gym: "Gemeindesporthalle",
+        time_placeholder: "z. B. Dienstag 18:00–19:30",
+        whatsapp_generate: "WhatsApp-Vorschau erstellen 🚀",
+        whatsapp_assignment: "Platzbelegung",
+        team_fallback: "Mannschaft",
+        facility_fallback: "Sportplatz",
+        time_fallback: "Uhrzeit",
+        training_reminder: "Bitte die angegebenen Zeiten einhalten. Viel Erfolg beim Training!",
+        whatsapp_preview: "WhatsApp-Nachrichtenvorschau:",
+        whatsapp_send: "Direkt über WhatsApp senden 🚀",
+        facility_add: "➕ Sportanlage hinzufügen / bearbeiten",
+        facility_edit: "✏️ Sportanlage bearbeiten",
+        facility_name: "Name der Sportanlage *",
+        facility_name_placeholder: "z. B. Kunstrasenplatz Mals",
+        facility_type: "Art *",
+        summer_facility: "☀️ Sommer (Sportplatz)",
+        winter_facility: "❄️ Winter (Sporthalle)",
+        schedule_notes: "Zeiten / Hinweise",
+        facility_schedule_placeholder: "z. B. Mo. 17:00 U11",
+        save: "Speichern",
+        update: "Aktualisieren",
+        cancel: "Abbrechen",
+        type: "Art",
+        schedule_details: "Zeiten / Details",
+        no_facilities: "Für diese Saison wurden keine Sportanlagen gefunden.",
+        edit: "Bearbeiten",
+        delete: "Löschen",
+        delete_facility_confirm: "Möchten Sie diese Sportanlage wirklich löschen?",
+        save_facility_error: "Fehler beim Speichern der Sportanlage.",
+        delete_facility_error: "Fehler beim Löschen der Sportanlage.",
+        no_custom_fields: "Keine benutzerdefinierten Felder eingerichtet.",
+        no_athletes: "Für diesen Verein sind keine Athleten registriert.",
+        status_active: "Aktiv",
+        athlete_delete_confirm: "Möchten Sie diesen Athleten wirklich löschen?",
+        bus_name_placeholder: "z. B. Ford Transit mit 9 Sitzplätzen",
+        bus_notes_placeholder: "z. B. Anhängerkupplung, Schneeketten ...",
+        athlete_name_placeholder: "z. B. Jonas Kofler",
+        field_type_text: "Freitext",
+        field_type_email: "E-Mail-Adresse",
+        field_type_date: "Datum",
+        field_type_checkbox: "Bestätigungskästchen",
+        parent_email_placeholder: "z. B. eltern@example.com",
+        field_name_it_placeholder: "z. B. italienische Feldbezeichnung",
+        field_name_de_placeholder: "z. B. Ablauf des ärztlichen Attests",
+        no_buses: "Für diesen Verein sind keine Kleinbusse registriert.",
+        unnamed_bus: "Ohne Namen",
+        plate_label: "Kennzeichen",
+        seats_label: "Sitzplätze",
+        notes_label: "Hinweise",
+        bus_delete_confirm: "Möchten Sie diesen Kleinbus wirklich löschen?",
+        bus_save_error: "Fehler beim Speichern des Kleinbusses.",
+        bus_delete_error: "Fehler beim Löschen des Kleinbusses.",
+        athlete_receipt_title: "Mitgliedsbeitragsquittung",
+        athlete_label: "Athlet",
+        association_label: "Verein",
+        amount_label: "Betrag",
+        reason_label: "Verwendungszweck",
+        fee_reason: "Mitgliedsbeitrag für die Sportsaison",
+        date_label: "Datum",
+        paid_label: "Bezahlt",
+        cashier_signature: "Unterschrift des Kassiers",
+        editing_bus_title: "✏️ Kleinbus bearbeiten",
+        save_changes: "Änderungen speichern",
+        confirm_receipt: "Bestätigen und Quittung erstellen",
+        athlete_modal_edit: "Athlet bearbeiten",
+        athlete_modal_new: "Neue Anmeldung und Quittung",
+        summer: "Sommer",
+        winter: "Winter",
+        field_name_required: "Bitte geben Sie mindestens den italienischen Feldnamen ein.",
+        field_already_exists: "Ein dynamisches Feld mit diesem Namen ist bereits vorhanden."
       }
     };
 
     let currentLang = 'de';
+    const translate = key => i18n[currentLang][key] || i18n.de[key] || key;
     let currentSeason = 'summer';
     let accessGeneration = 0;
     let dynamicFields = [];
@@ -615,10 +805,14 @@
     // ---- GESTIONE LOGIN & SESSIONE SUPABASE ----
     window.handleLogin = async function() {
       const message = document.getElementById('login-message');
-      const clubCode = document.getElementById('login-club').value;
+      const clubCode = new URL(location.href).searchParams.get('associazione');
       message.textContent = '';
-      if (!supabaseClient || !clubCode) {
-        message.textContent = 'Bitte einen Verein auswählen und den Dienst erneut versuchen.';
+      if (!clubCode) {
+        message.textContent = 'Bitte den persönlichen Zugangslink Ihrer Vereinigung öffnen.';
+        return;
+      }
+      if (!supabaseClient) {
+        message.textContent = 'Der Dienst ist nicht verfügbar.';
         return;
       }
       try {
@@ -652,20 +846,21 @@
       const loginContainer = document.getElementById('login-container');
       const appContent = document.getElementById('app-content');
       const message = document.getElementById('login-message');
-      const clubSelect = document.getElementById('login-club');
-      const clubCode = new URL(location.href).searchParams.get('associazione');
-      if (clubCode) clubSelect.value = clubCode;
-      const selectedCode = clubSelect.value;
-      const selectedName = clubSelect.options[clubSelect.selectedIndex]?.textContent;
+      const selectedCode = new URL(location.href).searchParams.get('associazione');
+      const selectedName = selectedCode;
       if (!supabaseClient) {
         message.textContent = 'Der Dienst ist nicht verfügbar.';
+        return false;
+      }
+      if (!selectedCode) {
+        message.textContent = 'Bitte den persönlichen Zugangslink Ihrer Vereinigung öffnen.';
         return false;
       }
       try {
         const { data, error } = await supabaseClient.auth.getSession();
         if (generation !== accessGeneration) return false;
         if (error) throw error;
-        if (!data.session || !selectedCode) return false;
+        if (!data.session) return false;
         const result = await supabaseClient.rpc('elenco_certificati_associazione', {
           p_codice: selectedCode
         }).range(0, 0);
@@ -721,7 +916,7 @@
       const filtered = facilities.filter(f => f.type === currentSeason);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Nessuna struttura trovata per questa stagione.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">${translate('no_facilities')}</td></tr>`;
         return;
       }
 
@@ -729,11 +924,11 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="p-3 font-bold text-slate-800">${item.name}</td>
-          <td class="p-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-slate-600 font-semibold">${item.type === 'summer' ? 'Estate' : 'Inverno'}</span></td>
+          <td class="p-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-slate-600 font-semibold">${item.type === 'summer' ? translate('summer') : translate('winter')}</span></td>
           <td class="p-3 text-slate-600">${item.schedule || '-'}</td>
           <td class="p-3 text-right space-x-2">
-            <button onclick="editFacility('${item.id}')" class="text-emerald-600 hover:underline font-semibold">Modifica</button>
-            <button onclick="deleteFacility('${item.id}')" class="text-rose-600 hover:underline font-semibold">Elimina</button>
+            <button onclick="editFacility('${item.id}')" class="text-emerald-600 hover:underline font-semibold">${translate('edit')}</button>
+            <button onclick="deleteFacility('${item.id}')" class="text-rose-600 hover:underline font-semibold">${translate('delete')}</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -759,9 +954,16 @@
           element.textContent = i18n[lang][key];
         }
       });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+        const key = element.getAttribute('data-i18n-placeholder');
+        if (i18n[lang][key]) {
+          element.setAttribute('placeholder', i18n[lang][key]);
+        }
+      });
       renderDynamicFields();
       renderAthletes();
-      if(buses.length > 0) renderBuses();
+      renderFacilitiesTable();
+      renderBuses();
     };
 
     // ---- GESTIONE ATLETI E CAMPI DINAMICI ----
@@ -771,7 +973,7 @@
       container.innerHTML = '';
 
       if (dynamicFields.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400 italic">Nessun campo personalizzato configurato.</p>';
+        container.innerHTML = `<p class="text-xs text-slate-400 italic">${translate('no_custom_fields')}</p>`;
         return;
       }
 
@@ -812,7 +1014,7 @@
       if(countLabel) countLabel.textContent = filteredAthletes.length;
 
       if (filteredAthletes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Nessun atleta registrato per questa associazione.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">${translate('no_athletes')}</td></tr>`;
         return;
       }
 
@@ -825,10 +1027,10 @@
           <td class="p-4 text-slate-600 font-mono text-xs">${athlete.email}</td>
           <td class="p-4"><span class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs rounded-full font-semibold">ASV ${athlete.club}</span></td>
           <td class="p-4"><span class="px-2 py-1 bg-green-50 text-green-700 text-xs rounded font-semibold">${athlete.lang}</span></td>
-          <td class="p-4"><span class="px-2 py-1 bg-emerald-100 text-emerald-800 text-xs rounded font-semibold">${athlete.status}</span></td>
+          <td class="p-4"><span class="px-2 py-1 bg-emerald-100 text-emerald-800 text-xs rounded font-semibold">${athlete.status === 'Attivo' ? translate('status_active') : athlete.status}</span></td>
           <td class="p-4 text-right space-x-2">
-            <button onclick="editAthlete(${realIndex})" class="text-emerald-600 hover:text-emerald-800 font-medium text-xs">Modifica</button>
-            <button onclick="deleteAthlete(${realIndex})" class="text-rose-600 hover:text-rose-800 font-medium text-xs">Elimina</button>
+            <button onclick="editAthlete(${realIndex})" class="text-emerald-600 hover:text-emerald-800 font-medium text-xs">${translate('edit')}</button>
+            <button onclick="deleteAthlete(${realIndex})" class="text-rose-600 hover:text-rose-800 font-medium text-xs">${translate('delete')}</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -845,8 +1047,8 @@
 
       renderDynamicFields({});
 
-      document.getElementById('athlete-modal-title').textContent = currentLang === 'it' ? "Nuova Iscrizione & Ricevuta" : "Neue Einschreibung & Bestätigung";
-      document.getElementById('athlete-submit-btn').textContent = currentLang === 'it' ? "Conferma & Genera Ricevuta" : "Bestätigen";
+      document.getElementById('athlete-modal-title').textContent = translate('athlete_modal_new');
+      document.getElementById('athlete-submit-btn').textContent = translate('confirm_receipt');
       document.getElementById('checkoutModal').classList.remove('hidden');
     };
 
@@ -865,13 +1067,13 @@
 
       renderDynamicFields(athlete.customFields || {});
 
-      document.getElementById('athlete-modal-title').textContent = currentLang === 'it' ? "Modifica Atleta" : "Athlet Bearbeiten";
-      document.getElementById('athlete-submit-btn').textContent = currentLang === 'it' ? "Salva Modifiche" : "Änderungen Speichern";
+      document.getElementById('athlete-modal-title').textContent = translate('athlete_modal_edit');
+      document.getElementById('athlete-submit-btn').textContent = translate('save_changes');
       document.getElementById('checkoutModal').classList.remove('hidden');
     };
 
     window.deleteAthlete = function(index) {
-      if (!confirm(currentLang === 'it' ? "Sei sicuro di voler eliminare questo atleta?" : "Möchten Sie diesen Athleten wirklich löschen?")) return;
+      if (!confirm(translate('athlete_delete_confirm'))) return;
       athletes.splice(index, 1);
       renderAthletes();
     };
@@ -922,13 +1124,13 @@
       const type = document.getElementById('fieldType').value;
 
       if (!nameIT) {
-        alert("Inserisci almeno il nome in italiano del campo.");
+        alert(translate('field_name_required'));
         return;
       }
 
       const exists = dynamicFields.some(f => f.nameIT.toLowerCase() === nameIT.toLowerCase());
       if (exists) {
-        alert("Esiste già un campo dinamico con questo nome!");
+        alert(translate('field_already_exists'));
         return;
       }
 
@@ -967,15 +1169,15 @@
     }
 
     function generateWhatsAppPreview() {
-      const team = document.getElementById('wa-team').value || "Squadra";
-      const facility = document.getElementById('wa-facility').value || "Campo";
-      const time = document.getElementById('wa-time').value || "Orario";
+      const team = document.getElementById('wa-team').value || translate('team_fallback');
+      const facility = document.getElementById('wa-facility').value || translate('facility_fallback');
+      const time = document.getElementById('wa-time').value || translate('time_fallback');
 
-      const message = `⚽ *SPG Obervinschgau - Assegnazione Campo* ⚽\n\n` +
-                      `👤 *Squadra:* ${team}\n` +
-                      `🏟️ *Struttura:* ${facility}\n` +
-                      `🕒 *Orario:* ${time}\n\n` +
-                      `Si prega di rispettare gli orari indicati. Buon allenamento! 💪`;
+      const message = `⚽ *SPG Obervinschgau - ${translate('whatsapp_assignment')}* ⚽\n\n` +
+                      `👤 *${translate('team_label')}:* ${team}\n` +
+                      `🏟️ *${translate('facility_label')}:* ${facility}\n` +
+                      `🕒 *${translate('schedule_time')}:* ${time}\n\n` +
+                      `${translate('training_reminder')} 💪`;
 
       const encodedMessage = encodeURIComponent(message);
       
@@ -988,10 +1190,10 @@
       }
 
       previewBox.innerHTML = `
-        <h4 class="font-bold text-gray-800 mb-2">Anteprima Testo WhatsApp:</h4>
+        <h4 class="font-bold text-gray-800 mb-2">${translate('whatsapp_preview')}</h4>
         <p class="bg-white p-3 rounded border text-sm whitespace-pre-line mb-3">${message}</p>
         <a href="https://wa.me/?text=${encodedMessage}" target="_blank" class="bg-green-500 text-white px-4 py-2 rounded text-sm inline-block font-bold hover:bg-green-600">
-          Invia direttamente su WhatsApp 🚀
+          ${translate('whatsapp_send')}
         </a>
       `;
     }
@@ -1019,7 +1221,7 @@
           resetFacilityForm();
           loadFacilities();
         } else {
-          alert('Errore durante il salvataggio della struttura.');
+          alert(translate('save_facility_error'));
         }
       } catch (error) {
         console.error('Errore di rete:', error);
@@ -1029,8 +1231,8 @@
     window.resetFacilityForm = function() {
       document.getElementById('facility-form').reset();
       document.getElementById('facility-id').value = '';
-      document.getElementById('facility-form-title').textContent = '➕ Aggiungi / Modifica Struttura';
-      document.getElementById('facility-submit-btn').textContent = 'Salva';
+      document.getElementById('facility-form-title').textContent = translate('facility_add');
+      document.getElementById('facility-submit-btn').textContent = translate('save');
       document.getElementById('facility-cancel-btn').classList.add('hidden');
     };
 
@@ -1042,14 +1244,14 @@
       document.getElementById('facility-type').value = fac.type || 'summer';
       document.getElementById('facility-schedule').value = fac.schedule || '';
 
-      document.getElementById('facility-form-title').textContent = '✏️ Modifica Struttura';
-      document.getElementById('facility-submit-btn').textContent = 'Aggiorna';
+      document.getElementById('facility-form-title').textContent = translate('facility_edit');
+      document.getElementById('facility-submit-btn').textContent = translate('update');
       document.getElementById('facility-cancel-btn').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.deleteFacility = async function(id) {
-      if (!confirm("Sei sicuro di voler eliminare questa struttura?")) return;
+      if (!confirm(translate('delete_facility_confirm'))) return;
       try {
         const response = await fetch(`${FACILITIES_API_URL}/${id}`, {
           method: 'DELETE',
@@ -1058,7 +1260,7 @@
         if (response.ok) {
           loadFacilities();
         } else {
-          alert('Errore durante l\'eliminazione.');
+          alert(translate('delete_facility_error'));
         }
       } catch (error) {
         console.error('Errore di rete:', error);
@@ -1090,11 +1292,11 @@
       
       const countLabel = document.getElementById('fleet-count');
       if(countLabel) {
-        countLabel.textContent = `Pulmini Registrati (${buses.length})`;
+        countLabel.textContent = `${translate('fleet_registered')} (${buses.length})`;
       }
 
       if (buses.length === 0) {
-        container.innerHTML = `<div class="p-6 bg-white rounded-xl border border-slate-200 text-center text-slate-500 text-sm">Nessun pulmino registrato per questo tenant.</div>`;
+        container.innerHTML = `<div class="p-6 bg-white rounded-xl border border-slate-200 text-center text-slate-500 text-sm">${translate('no_buses')}</div>`;
         return;
       }
 
@@ -1104,13 +1306,13 @@
         card.className = "bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between gap-4";
         card.innerHTML = `
           <div>
-            <h4 class="font-bold text-slate-800 text-sm">${bus.name || 'Senza nome'}</h4>
-            <p class="text-xs text-slate-500">Targa: <span class="font-mono uppercase">${bus.license_plate || bus.plate || '-'}</span> | Posti: ${bus.capacity || bus.seats || '-'}</p>
-            ${bus.notes ? `<p class="text-xs text-slate-400 mt-1">Note: ${bus.notes}</p>` : ''}
+            <h4 class="font-bold text-slate-800 text-sm">${bus.name || translate('unnamed_bus')}</h4>
+            <p class="text-xs text-slate-500">${translate('plate_label')}: <span class="font-mono uppercase">${bus.license_plate || bus.plate || '-'}</span> | ${translate('seats_label')}: ${bus.capacity || bus.seats || '-'}</p>
+            ${bus.notes ? `<p class="text-xs text-slate-400 mt-1">${translate('notes_label')}: ${bus.notes}</p>` : ''}
           </div>
           <div class="flex items-center space-x-2">
-            <button onclick="editBus('${bus.id}')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded transition">Modifica</button>
-            <button onclick="deleteBus('${bus.id}')" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded transition">Elimina</button>
+            <button onclick="editBus('${bus.id}')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded transition">${translate('edit')}</button>
+            <button onclick="deleteBus('${bus.id}')" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded transition">${translate('delete')}</button>
           </div>
         `;
         container.appendChild(card);
@@ -1145,7 +1347,7 @@
           resetBusForm();
           loadBuses();
         } else {
-          alert('Errore durante il salvataggio del pulmino.');
+          alert(translate('bus_save_error'));
         }
       } catch (error) {
         console.error('Errore di rete:', error);
@@ -1155,9 +1357,9 @@
     window.resetBusForm = function() {
       document.getElementById('bus-form').reset();
       document.getElementById('bus-id').value = '';
-      document.getElementById('form-title').innerHTML = '➕ Aggiungi Nuovo Pulmino';
+      document.getElementById('form-title').textContent = translate('bus_form_new');
       document.getElementById('cancel-edit-btn').classList.add('hidden');
-      document.getElementById('submit-btn').textContent = 'Salva Pulmino';
+      document.getElementById('submit-btn').textContent = translate('bus_btn_save');
     };
 
     window.editBus = function(id) {
@@ -1170,14 +1372,14 @@
       document.getElementById('bus-notes').value = bus.notes || '';
       document.getElementById('bus-active').checked = bus.is_active ?? true;
       
-      document.getElementById('form-title').innerHTML = '✏️ Modifica Scheda Pulmino';
+      document.getElementById('form-title').textContent = translate('editing_bus_title');
       document.getElementById('cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('submit-btn').textContent = 'Aggiorna Pulmino';
+      document.getElementById('submit-btn').textContent = translate('update');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.deleteBus = async function(id) {
-      if (!confirm("Sei sicuro di voler eliminare questo pulmino?")) return;
+      if (!confirm(translate('bus_delete_confirm'))) return;
       try {
         const response = await fetch(`${API_URL}/${id}`, {
           method: 'DELETE',
@@ -1186,7 +1388,7 @@
         if (response.ok) {
           loadBuses();
         } else {
-          alert('Errore di eliminazione.');
+          alert(translate('bus_delete_error'));
         }
       } catch (error) {
         console.error('Errore di rete:', error);
@@ -1195,13 +1397,14 @@
 
     window.printReceipt = function(athleteName, amount, club) {
       const printWindow = window.open('', '_blank', 'width=800,height=600');
+      const locale = currentLang === 'de' ? 'de-DE' : 'it-IT';
       
       const htmlContent = `
         <!DOCTYPE html>
-        <html lang="it">
+        <html lang="${currentLang}">
         <head>
           <meta charset="UTF-8">
-          <title>Ricevuta Quota Associativa</title>
+          <title>${translate('athlete_receipt_title')}</title>
           <style>
             body { font-family: Arial, sans-serif; padding: 40px; color: #333; }
             .header { text-align: center; border-bottom: 2px solid #047857; padding-bottom: 20px; margin-bottom: 30px; }
@@ -1214,19 +1417,19 @@
         </head>
         <body onload="window.print(); window.close();">
           <div class="header">
-            <h1>RICEVUTA QUOTA ASSOCIATIVA / MITGLIEDSBEITRAG</h1>
+            <h1>${translate('athlete_receipt_title')}</h1>
             <p>SPG - Sportgemeinschaft</p>
           </div>
           <div class="details">
-            <p><strong>Atleta / Athlet:</strong> ${athleteName}</p>
-            <p><strong>Associazione / Verein:</strong> ${club}</p>
-            <p><strong>Importo / Betrag:</strong> ${amount}</p>
-            <p><strong>Causale / Grund:</strong> Quota iscrizione stagione sportiva</p>
-            <p><strong>Data / Datum:</strong> ${new Date().toLocaleDateString()}</p>
+            <p><strong>${translate('athlete_label')}:</strong> ${athleteName}</p>
+            <p><strong>${translate('association_label')}:</strong> ${club}</p>
+            <p><strong>${translate('amount_label')}:</strong> ${amount}</p>
+            <p><strong>${translate('reason_label')}:</strong> ${translate('fee_reason')}</p>
+            <p><strong>${translate('date_label')}:</strong> ${new Date().toLocaleDateString(locale)}</p>
           </div>
           <div class="footer">
-            <div>Pagato / Bezahlt ✅</div>
-            <div class="signature">Firma del Cassiere / Unterschrift</div>
+            <div>${translate('paid_label')} ✅</div>
+            <div class="signature">${translate('cashier_signature')}</div>
           </div>
         </body>
         </html>
@@ -1254,10 +1457,12 @@
         });
       }
       setLanguage('de');
-      renderFacilitiesTable();
       renderBuses();
       await checkAccess();
     });
+   
   </script>
+   <script src="athledo-plus.js"></script>
+  <script src="pwa.js"></script>
 </body>
 </html>
