@@ -65,6 +65,7 @@
         <!-- Navigazione Moduli -->
         <nav class="order-last w-full flex items-center space-x-1 overflow-x-auto">
           <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">🏥 Ärztliche Atteste</button>
+          <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_manage">👥 Familienportal</button>
           <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">📋 Anagrafica & Moduli</button>
           <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">⚽ Campi & Palestre</button>
           <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">🚌 Gestione Pulmini</button>
@@ -95,6 +96,8 @@
         </div>
         <iframe id="certificates-frame" title="Archiv für ärztliche Atteste" class="w-full min-h-[800px] border-0 rounded-xl"></iframe>
       </div>
+
+      <div id="section-manage" class="hidden"></div>
 
       <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Demobereich: Beispieldaten, keine echten Vereinsdaten. Änderungen werden nicht dauerhaft gespeichert. Plätze und Fahrzeuge sind nur zur Ansicht. Bitte keine echten personenbezogenen Daten eingeben.</p>
 
@@ -492,6 +495,7 @@
     const i18n = {
       it: {
         nav_certificates: "🏥 Certificati medici",
+        nav_manage: "👥 Portale famiglie",
         parent_link: "Apri il link di invio per i genitori",
         parent_link_notice: "L'invio funziona solo se è stato abilitato per l'associazione.",
         logout: "Esci",
@@ -641,6 +645,7 @@
       },
       de: {
         nav_certificates: "🏥 Ärztliche Atteste",
+        nav_manage: "👥 Familienportal",
         parent_link: "Link zum Einreichen für Eltern öffnen",
         parent_link_notice: "Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.",
         logout: "Abmelden",
@@ -873,6 +878,11 @@
         const submission = new URL('certificato-mals.html', location.href);
         submission.searchParams.set('associazione', selectedCode);
         document.getElementById('parent-link').href = submission.href;
+        if (window.AthledoGestione && !window.familyAdmin) {
+          window.familyAdmin = window.AthledoGestione.mount(document.getElementById('section-manage'), {
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+        }
         loginContainer.classList.add('hidden');
         appContent.classList.remove('hidden');
         return true;
@@ -886,14 +896,15 @@
 
     // ---- NAVIGAZIONE E MODULI ----
     window.switchTab = function(tab) {
-      for (const name of ['certificates', 'athletes', 'facilities', 'fleet', 'treasury']) {
+      for (const name of ['certificates', 'manage', 'athletes', 'facilities', 'fleet', 'treasury']) {
         document.getElementById(`section-${name}`).classList.add('hidden');
         document.getElementById(`tab-${name}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap";
       }
       document.getElementById(`section-${tab}`).classList.remove('hidden');
       document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap";
-      document.getElementById('demo-notice').classList.toggle('hidden', tab === 'certificates');
-      document.getElementById('manage-fields').classList.toggle('hidden', tab === 'certificates');
+      document.getElementById('demo-notice').classList.toggle('hidden', tab === 'certificates' || tab === 'manage');
+      document.getElementById('manage-fields').classList.toggle('hidden', tab === 'certificates' || tab === 'manage');
+      if (tab === 'manage' && window.familyAdmin) window.familyAdmin.reload();
     };
 
     window.setSeason = function(season) {
@@ -954,6 +965,7 @@
           element.textContent = i18n[lang][key];
         }
       });
+      if (window.familyAdmin) window.familyAdmin.redraw();
       document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
         const key = element.getAttribute('data-i18n-placeholder');
         if (i18n[lang][key]) {
@@ -1462,6 +1474,7 @@
     });
    
   </script>
+  <script src="gestione.js"></script>
    <script src="athledo-plus.js"></script>
   <script src="pwa.js"></script>
 </body>

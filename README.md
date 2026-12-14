@@ -78,7 +78,7 @@ L'endpoint di invio è pubblico: predisporre protezioni contro abuso e caricamen
 
 Il [portale per i genitori](famiglie.html) è in tedesco e usa il link con il codice dell'associazione: `https://seronmp.github.io/Athledo/famiglie.html?associazione=spg-obervinschgau` (su Cloudflare `/athledo/famiglie?associazione=CODICE`). I genitori creano un account (o accedono), inviano la richiesta per il proprio figlio e, dopo l'approvazione dell'associazione, vedono comunicazioni, appuntamenti e partite della squadra del figlio, con i convocati.
 
-Configurazione: eseguire [portale-famiglie.sql](portale-famiglie.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Finché la dashboard non ha una gestione dedicata, squadre, atleti e approvazioni si inseriscono dal SQL Editor, ad esempio:
+Configurazione: eseguire [portale-famiglie.sql](portale-famiglie.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Squadre, atleti, approvazioni delle richieste, comunicazioni, appuntamenti e partite (con convocati) si gestiscono dalla scheda "Familienportal" della [dashboard](index.html), implementata in [gestione.js](gestione.js). In alternativa, si possono inserire dal SQL Editor, ad esempio:
 
 ```sql
 insert into archivio_associazioni.squadre (associazione_id, nome)
@@ -165,7 +165,7 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 ### Struttura del progetto
 
 - Pagine: [index.html](index.html) (dashboard), [index-plus.html](index-plus.html) (anteprima Plus), [index-v2.html](index-v2.html) (versione precedente), [certificato-mals.html](certificato-mals.html), [archivio-certificati.html](archivio-certificati.html), [famiglie.html](famiglie.html).
-- Script e stile: [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
+- Script e stile: [gestione.js](gestione.js) (gestione del portale famiglie), [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
 - Database Supabase: [associazioni.sql](associazioni.sql), [portale-famiglie.sql](portale-famiglie.sql), [certificati.sql](certificati.sql) (vecchio archivio, non usato).
 - Pubblicazione: [_redirects](_redirects) per Cloudflare, GitHub Pages per il sito pubblicato. Le modifiche locali (portale famiglie, app installabile, layout Plus, test) non sono ancora state inviate al repository, quindi il sito pubblicato ha ancora la versione precedente.
 
@@ -177,14 +177,15 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Dashboard unificata con accesso per associazione e archivio incorporato ([index.html](index.html)); le altre sezioni sono demo.
 - Layout Plus ([athledo-plus.js](athledo-plus.js), [index-plus.html](index-plus.html)): Home, Appuntamenti con presenze, Bacheca e footer, con dati solo in memoria.
 - Portale famiglie collegato a Supabase: accesso e registrazione, richiesta figlio, elenco figli, comunicazioni, appuntamenti e partite ([famiglie.html](famiglie.html), [portale-famiglie.sql](portale-famiglie.sql)).
+- Gestione del portale famiglie nella dashboard (scheda "Familienportal"): squadre, atleti, approvazione richieste, comunicazioni, appuntamenti e partite con convocati ([gestione.js](gestione.js)).
 - Percorsi Cloudflare in [_redirects](_redirects) e test automatici in [tests](tests) (`node --test tests/*.test.js`).
 - App installabile sul telefono: [pwa.js](pwa.js) crea il manifest dal link aperto (compreso il codice associazione), registra il service worker [sw.js](sw.js) e mostra il pulsante "App installieren" (su iOS con istruzioni per "Aggiungi alla schermata Home"). Icone in `icon-192.png` e `icon-512.png`; serve HTTPS. Il service worker non salva mai le risposte di Supabase.
 
 ### Da implementare
 
 - Inviare al repository le modifiche locali (commit e push), verificare le pagine su GitHub Pages e Cloudflare e provare l'installazione dell'app da un telefono reale.
-- Gestione nella dashboard di squadre, atleti, approvazione delle richieste dei genitori, comunicazioni, appuntamenti e partite con convocazioni. Le funzioni `portale_amministratore` esistono già nel database, ma nessuna pagina le chiama.
-- Quote associative e ricevute nel portale famiglie: nel database non esiste ancora una tabella dedicata.
+- Pagamenti delle quote con carta e bonifico tramite Stripe Connect (un conto per associazione): tabella quote/pagamenti, sessione di checkout lato server, webhook e pagina di pagamento nel portale famiglie.
+- Ricevute e storico dei pagamenti nel portale famiglie.
 - Collegare le sezioni demo della dashboard (atleti, tesoreria, campi, pulmini) a dati reali su Supabase; oggi i dati non vengono salvati.
 - Appuntamenti, presenze e bacheca del layout Plus su Supabase, invece che in memoria.
 - Pagine del footer Plus (`privacy.html`, `agb.html`, `kontakt.html`, `impressum.html`) e informativa privacy reale richiamata dalle pagine con dati sanitari.
