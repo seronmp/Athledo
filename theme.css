@@ -53,22 +53,16 @@ body > main.bg-white,
 }
 
 #app-content header nav.dashboard-nav {
+  flex-wrap: wrap;
   gap: 0.4rem;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: visible;
   padding: 0.35rem 0 0.5rem;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  overscroll-behavior-x: contain;
-  scroll-behavior: smooth;
-}
-
-#app-content header nav.dashboard-nav::-webkit-scrollbar {
-  display: none;
 }
 
 #app-content header nav.dashboard-nav button {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 2.75rem;
   padding: 0.65rem 1rem;
   border: 1px solid transparent;
@@ -76,7 +70,8 @@ body > main.bg-white,
   font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
@@ -127,6 +122,12 @@ textarea:focus {
 @media (max-width: 640px) {
   #archive-header {
     padding: 1.25rem;
+  }
+}
+
+@media (max-width: 700px), (max-height: 500px) {
+  #app-content > header {
+    position: static;
   }
 }
 

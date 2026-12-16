@@ -14,9 +14,7 @@
   body.athledo-plus{font-family:Manrope,system-ui,sans-serif!important;background:radial-gradient(ellipse at 15% 0%,#302048 0%,transparent 38rem),var(--ap-paper)!important;color:var(--ap-ink)}
   .pitch-watermark{display:none}
   #app-content>header{background:rgba(26,17,40,.96)!important;color:var(--ap-ink)!important;box-shadow:none!important;border-bottom:1px solid var(--ap-line);backdrop-filter:blur(10px)}
-  #app-content header nav.dashboard-nav{gap:.4rem;overflow-x:auto;overflow-y:hidden;padding:.35rem 0 .5rem;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;scroll-behavior:smooth}
-  #app-content header nav.dashboard-nav::-webkit-scrollbar{display:none}
-  #app-content header nav.dashboard-nav button{flex:0 0 auto;min-height:2.75rem;padding:.65rem 1rem;border:1px solid rgba(233,213,255,.16);background:transparent!important;color:var(--ap-muted)!important;border-radius:999px;font-size:.95rem;font-weight:700;line-height:1.25;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+  #app-content header nav.dashboard-nav button{border:1px solid rgba(233,213,255,.16);background:transparent!important;color:var(--ap-muted)!important;border-radius:999px;font-weight:700}
   #app-content header nav.dashboard-nav button:hover{background:var(--ap-raised)!important;border-color:rgba(233,213,255,.32);color:var(--ap-ink)!important}
   #app-content header nav.dashboard-nav button.bg-emerald-800,#app-content header nav.dashboard-nav button[aria-current=page]{background:var(--ap-purple)!important;border-color:var(--ap-purple);color:#fff!important}
   #tenant-label,#manage-fields{background:var(--ap-raised)!important;color:var(--ap-ink)!important;border-color:var(--ap-line)!important}
