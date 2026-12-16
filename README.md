@@ -237,7 +237,7 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Script e stile: [gestione.js](gestione.js), [pagamenti.js](pagamenti.js), [stripe-links.js](stripe-links.js), [piano-settimanale.js](piano-settimanale.js), [whatsapp-preview.js](whatsapp-preview.js), [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
 - Database Supabase: [associazioni.sql](associazioni.sql), [portale-famiglie.sql](portale-famiglie.sql), [pagamenti.sql](pagamenti.sql), [stripe-link-account.sql](stripe-link-account.sql), [piano-settimanale.sql](piano-settimanale.sql), [certificati.sql](certificati.sql) (vecchio archivio, non usato).
 - Funzioni Supabase Edge per Stripe: [supabase/functions](supabase/functions) (`crea-link-generale`, `esporta-pagamenti` e le funzioni legacy `connect-onboarding`, `create-checkout`, `stripe-webhook`).
-- Pubblicazione: [_redirects](_redirects) per Cloudflare, GitHub Pages per il sito pubblicato. Le modifiche locali (portale famiglie, app installabile, layout Plus, test) non sono ancora state inviate al repository, quindi il sito pubblicato ha ancora la versione precedente.
+- Pubblicazione: [_redirects](_redirects) per Cloudflare, GitHub Pages per il sito pubblicato. Le versioni correnti delle pagine statiche e delle funzioni Supabase sono pubblicate; verificare i percorsi Cloudflare nel browser dopo l'eventuale challenge di sicurezza.
 
 ## Stato del progetto
 
@@ -248,14 +248,14 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Layout Plus ([athledo-plus.js](athledo-plus.js), [index-plus.html](index-plus.html)): Home, Appuntamenti con presenze, Bacheca e footer, con dati solo in memoria.
 - Portale famiglie collegato a Supabase: accesso e registrazione, richiesta figlio, elenco figli, comunicazioni, appuntamenti e partite ([famiglie.html](famiglie.html), [portale-famiglie.sql](portale-famiglie.sql)).
 - Gestione del portale famiglie nella dashboard (scheda "Familienportal"): squadre, atleti, approvazione richieste, comunicazioni, appuntamenti e partite con convocati ([gestione.js](gestione.js)).
-- Link Stripe sandbox riutilizzabili con importo fisso nella dashboard Plus; da distribuire e verificare con Stripe e Supabase. Il checkout precedente è in migrazione.
+- Link Stripe sandbox riutilizzabili con importo fisso nella dashboard Plus; funzioni e schema Supabase sono distribuiti. Completare il test end-to-end con Stripe sandbox prima dell'uso.
 - Percorsi Cloudflare in [_redirects](_redirects) e test automatici in [tests](tests) (`node --test tests/*.test.js`).
 - App installabile sul telefono: [pwa.js](pwa.js) crea il manifest dal link aperto (compreso il codice associazione), registra il service worker [sw.js](sw.js) e mostra il pulsante "App installieren" (su iOS con istruzioni per "Aggiungi alla schermata Home"). Icone in `icon-192.png` e `icon-512.png`; serve HTTPS. Il service worker non salva mai le risposte di Supabase.
 
 ### Da implementare
 
-- Inviare al repository le modifiche locali (commit e push), verificare le pagine su GitHub Pages e Cloudflare e provare l'installazione dell'app da un telefono reale.
-- Provare i pagamenti con l'account Stripe di prova: pubblicare le funzioni, impostare i segreti e il webhook (vedi "Quote e pagamenti con Stripe") e fare un pagamento di prova completo.
+- Verificare i percorsi su GitHub Pages e Cloudflare nel browser e provare l'installazione dell'app da un telefono reale.
+- Provare i pagamenti con l'account Stripe di prova (vedi "Quote e pagamenti con Stripe") e completare un pagamento end-to-end.
 - Pagamenti: ricevute per i genitori, rimborsi dalla dashboard e quote per singolo atleta (oggi si creano per squadra).
 - Collegare le sezioni demo della dashboard (atleti e pulmini) a dati reali su Supabase; oggi i dati non vengono salvati.
 - Appuntamenti, presenze e bacheca del layout Plus su Supabase, invece che in memoria.
