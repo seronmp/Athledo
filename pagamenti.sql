@@ -65,7 +65,8 @@ begin
           'id', q.id, 'titolo', q.titolo, 'importo_centesimi', q.importo_centesimi, 'scadenza', q.scadenza,
           'dovute', coalesce((
             select jsonb_agg(jsonb_build_object(
-              'id', d.id, 'atleta', t.nome, 'stato', d.stato, 'metodo', d.metodo, 'pagato_il', d.pagato_il
+              'id', d.id, 'atleta', t.nome, 'stato', d.stato, 'metodo', d.metodo,
+              'pagato_il', d.pagato_il, 'stripe_session_id', d.stripe_session_id
             ) order by t.nome)
             from archivio_associazioni.quote_dovute d
             join archivio_associazioni.atleti_portale t on t.id = d.atleta_id and t.associazione_id = d.associazione_id

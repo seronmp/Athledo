@@ -9,24 +9,6 @@
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
-  <div class="pitch-watermark" aria-hidden="true">
-    <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#15803d" stroke-width="3">
-        <rect x="80" y="55" width="1040" height="690" rx="28"/>
-        <path d="M600 55v690M80 400h1040"/>
-        <circle cx="600" cy="400" r="118"/>
-        <circle cx="600" cy="400" r="5" fill="#15803d"/>
-        <path d="M80 250h170v300H80m1040-300h-170v300h170"/>
-        <path d="M80 320h72v160H80m1040-160h-72v160h72"/>
-        <circle cx="250" cy="400" r="5" fill="#15803d"/>
-        <circle cx="950" cy="400" r="5" fill="#15803d"/>
-      </g>
-      <g transform="translate(945 545) rotate(-17)" stroke="#15803d" stroke-width="3">
-        <circle cx="0" cy="0" r="74" fill="#fff" fill-opacity=".72"/>
-        <path d="m0-28 27 20-10 32h-34L-27-8zM-27-8l-24-17m78 17 24-17M-17 24l-8 39m42-39 8 39M-34 24l-36 12m70-12 36 12"/>
-      </g>
-    </svg>
-  </div>
   <main class="max-w-5xl mx-auto my-8 space-y-6">
     <header id="archive-header">
       <p class="text-emerald-700 font-bold text-sm">ATHLEDO</p>
@@ -51,11 +33,19 @@
           <button id="logout" class="text-slate-600 font-semibold">Abmelden</button>
         </div>
       </div>
+      <div id="drive-bar" class="hidden mb-4 p-3 border rounded-lg text-sm">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="drive-status" class="flex-1"></span>
+          <button id="drive-connect" type="button" class="hidden text-emerald-700 font-semibold">Mit Google Drive verbinden</button>
+          <button id="drive-sync-all" type="button" class="hidden text-emerald-700 font-semibold">Alle neuen nach Drive kopieren</button>
+          <button id="drive-disconnect" type="button" class="hidden text-slate-600 font-semibold">Trennen</button>
+        </div>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead><tr class="border-b">
             <th class="p-2">Kind</th><th class="p-2">Erziehungsberechtigte / E-Mail</th>
-            <th class="p-2">Ablaufdatum</th><th class="p-2">Status</th><th class="p-2">PDF</th>
+            <th class="p-2">Ablaufdatum</th><th class="p-2">Status</th><th class="p-2">PDF</th><th class="p-2">Google Drive</th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -121,6 +111,75 @@
       }
     }
 
+    let driveConnected = false;
+    let driveMissing = [];
+
+    async function driveCall(body) {
+      const { data, error } = await client.functions.invoke('google-drive', { body: { codice: clubCode, ...body } });
+      if (error) throw error;
+      return data;
+    }
+
+    async function loadDriveState() {
+      const bar = document.getElementById('drive-bar');
+      driveConnected = false;
+      if (!client.functions) {
+        bar.classList.add('hidden');
+        return;
+      }
+      try {
+        const state = await driveCall({ azione: 'stato' });
+        driveConnected = state.collegato === true;
+        document.getElementById('drive-status').textContent = driveConnected
+          ? 'Google Drive verbunden' + (state.email ? ' (' + state.email + ')' : '')
+          : 'Google Drive ist nicht verbunden.';
+        document.getElementById('drive-connect').classList.toggle('hidden', driveConnected);
+        document.getElementById('drive-sync-all').classList.toggle('hidden', !driveConnected);
+        document.getElementById('drive-disconnect').classList.toggle('hidden', !driveConnected);
+        bar.classList.remove('hidden');
+      } catch (error) {
+        console.error('Drive-Status nicht verfügbar:', error);
+        bar.classList.add('hidden');
+      }
+    }
+
+    async function copyToDrive(ids) {
+      message.textContent = '';
+      try {
+        for (const id of ids) await driveCall({ azione: 'carica', id });
+      } catch (error) {
+        console.error('Drive-Kopie fehlgeschlagen:', error);
+        message.textContent = 'Das Attest konnte nicht nach Google Drive kopiert werden.';
+      }
+      await loadArchive();
+    }
+
+    document.getElementById('drive-connect').addEventListener('click', async () => {
+      message.textContent = '';
+      try {
+        const topWindow = window.top || window;
+        const back = new URL(topWindow.location.href);
+        back.searchParams.delete('drive');
+        const { url: authUrl } = await driveCall({ azione: 'collega', ritorno: back.href });
+        topWindow.location.assign(authUrl);
+      } catch (error) {
+        console.error('Drive-Verbindung fehlgeschlagen:', error);
+        message.textContent = 'Die Verbindung zu Google Drive konnte nicht gestartet werden.';
+      }
+    });
+    document.getElementById('drive-sync-all').addEventListener('click', () => copyToDrive(driveMissing));
+    document.getElementById('drive-disconnect').addEventListener('click', async () => {
+      if (!window.confirm('Verbindung zu Google Drive trennen? Bereits kopierte Dateien bleiben in Drive.')) return;
+      message.textContent = '';
+      try {
+        await driveCall({ azione: 'scollega' });
+      } catch (error) {
+        console.error('Drive-Trennung fehlgeschlagen:', error);
+        message.textContent = 'Die Verbindung konnte nicht getrennt werden.';
+      }
+      await loadArchive();
+    });
+
     async function loadArchive() {
       const generation = ++archiveGeneration;
       message.textContent = '';
@@ -141,6 +200,9 @@
         today.setHours(0, 0, 0, 0);
         const warning = new Date(today);
         warning.setDate(warning.getDate() + 30);
+        await loadDriveState();
+        if (generation !== archiveGeneration) return;
+        driveMissing = [];
         for (const item of data) {
           const row = document.createElement('tr');
           const date = new Date(item.scadenza + 'T00:00:00');
@@ -154,6 +216,15 @@
           button.textContent = 'Herunterladen';
           button.addEventListener('click', () => download(item.id));
           action.appendChild(button);
+          const driveCell = cell(row, item.su_drive ? 'Auf Drive' : '');
+          if (!item.su_drive && driveConnected) {
+            driveMissing.push(item.id);
+            const copy = document.createElement('button');
+            copy.className = 'text-emerald-700 font-semibold';
+            copy.textContent = 'Nach Drive kopieren';
+            copy.addEventListener('click', () => copyToDrive([item.id]));
+            driveCell.appendChild(copy);
+          }
           rows.appendChild(row);
         }
         document.getElementById('empty').classList.toggle('hidden', data.length !== 0);
@@ -226,6 +297,9 @@
     } else if (!client && validClubCode) {
       message.textContent = 'Der Dienst ist nicht verfügbar.';
     }
+  </script>
+  <script>
+    if (new URLSearchParams(location.search).get('tema') === 'plus') document.body.classList.add('theme-plus');
   </script>
 </body>
 </html>

@@ -51,6 +51,7 @@ test('links without a valid association cannot submit or log in', async () => {
 });
 
 test('submission sends the association code with the PDF', async () => {
+  assert.match(fs.readFileSync('certificato-mals.html', 'utf8'), /id="scadenza" type="date" required/);
   const calls = [];
   const form = openPage('certificato-mals.html', '?associazione=spg-obervinschgau', {
     async rpc(name, args) { calls.push({ name, args }); return { error: null }; }
@@ -64,6 +65,7 @@ test('submission sends the association code with the PDF', async () => {
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, 'invia_certificato_associazione');
   assert.equal(calls[0].args.p_codice, 'spg-obervinschgau');
+  assert.equal(calls[0].args.p_scadenza, '2027-01-01');
   assert.equal(Buffer.from(calls[0].args.p_pdf_base64, 'base64').toString(), '%PDF-1.0');
   assert.equal(form.form.wasReset, true);
 });
@@ -92,6 +94,30 @@ test('archive requests and downloads use the selected association', async () => 
   assert.equal(calls[1].name, 'scarica_certificato_associazione');
   assert.equal(calls[1].args.p_codice, 'spg-obervinschgau');
   assert.equal(calls[1].args.p_id, 7);
+});
+
+test('archive shows expired, expiring and valid certificates using the supplied expiry date', async () => {
+  const dateAtOffset = days => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + days);
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  };
+  const records = [-1, 0, 30, 31].map((days, index) => ({
+    id: index + 1, atleta: 'Test', genitore: 'Test', email: 'test@example.test', scadenza: dateAtOffset(days)
+  }));
+  const client = {
+    auth: {
+      onAuthStateChange() {},
+      async getSession() { return { data: { session: null } }; },
+      async signInWithPassword() { return { error: null }; }
+    },
+    rpc() { return { async range() { return { data: records, error: null }; } }; }
+  };
+  const archive = openPage('archivio-certificati.html', '?associazione=club', client);
+  await archive.login.handlers.submit({ preventDefault() {} });
+  assert.deepEqual(archive.rows.children.map(row => row.children[3].textContent),
+    ['Abgelaufen', 'Läuft bald ab', 'Läuft bald ab', 'Noch nicht abgelaufen']);
 });
 
 test('an unauthorized archive response is shown as an error', async () => {
@@ -235,8 +261,9 @@ test('dashboard has no association picker and requires an association-specific l
 
 test('WhatsApp schedule preview follows the German interface language', () => {
   const dashboard = openDashboard('', {});
+  let preview;
+  dashboard.context.AthledoWhatsAppPreview = { show(data) { preview = data.message; } };
   dashboard.context.generateWhatsAppPreview();
-  const preview = dashboard.element('whatsapp-output').innerHTML;
   assert.match(preview, /Platzbelegung/);
   assert.match(preview, /Bitte die angegebenen Zeiten einhalten/);
   assert.doesNotMatch(preview, /Assegnazione Campo|Si prega di rispettare/);

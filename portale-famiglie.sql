@@ -63,6 +63,19 @@ create table if not exists archivio_associazioni.convocazioni (
     references archivio_associazioni.atleti_portale(id, associazione_id) on delete cascade
 );
 
+create table if not exists archivio_associazioni.campi_atleti (
+  id bigint generated always as identity primary key,
+  associazione_id bigint not null references archivio_associazioni.associazioni(id) on delete cascade,
+  chiave text not null check (chiave ~ '^[a-z0-9_]{1,60}$'),
+  nome_it text not null check (length(trim(nome_it)) between 1 and 100),
+  nome_de text not null default '' check (length(nome_de) <= 100),
+  tipo text not null check (tipo in ('text', 'number', 'date', 'checkbox')),
+  unique (associazione_id, chiave)
+);
+
+alter table archivio_associazioni.atleti_portale
+  add column if not exists campi jsonb not null default '{}'::jsonb;
+
 revoke all on all tables in schema archivio_associazioni from public, anon, authenticated;
 
 create or replace function public.portale_richiesta_figlio(p_codice text, p_nome text)
@@ -148,6 +161,8 @@ declare
   v_squadra bigint;
   v_atleta bigint;
   v_contenuto bigint;
+  v_chiave text;
+  v_tipo text;
   v_richiesta archivio_associazioni.richieste_genitori%rowtype;
   v_result jsonb;
 begin
@@ -161,8 +176,10 @@ begin
     select jsonb_build_object(
       'squadre', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nome', s.nome) order by s.nome)
         from archivio_associazioni.squadre s where s.associazione_id = v_associazione), '[]'::jsonb),
-      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', a.squadra_id) order by a.nome)
+      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', a.squadra_id, 'campi', a.campi) order by a.nome)
         from archivio_associazioni.atleti_portale a where a.associazione_id = v_associazione), '[]'::jsonb),
+      'campi', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'chiave', f.chiave, 'nome_it', f.nome_it, 'nome_de', f.nome_de, 'tipo', f.tipo) order by f.id)
+        from archivio_associazioni.campi_atleti f where f.associazione_id = v_associazione), '[]'::jsonb),
       'richieste', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'nome', r.nome_figlio, 'email', u.email) order by r.creato_il)
         from archivio_associazioni.richieste_genitori r join auth.users u on u.id = r.user_id
         where r.associazione_id = v_associazione and r.stato = 'pending'), '[]'::jsonb),
@@ -182,6 +199,29 @@ begin
     v_squadra := (p_dati->>'squadra_id')::bigint;
     insert into archivio_associazioni.atleti_portale (associazione_id, squadra_id, nome)
     values (v_associazione, v_squadra, trim(p_dati->>'nome'));
+  elsif p_azione = 'campo' then
+    insert into archivio_associazioni.campi_atleti (associazione_id, chiave, nome_it, nome_de, tipo)
+    values (v_associazione, p_dati->>'chiave', trim(p_dati->>'nome_it'), trim(coalesce(p_dati->>'nome_de', '')), p_dati->>'tipo');
+  elsif p_azione = 'elimina_campo' then
+    delete from archivio_associazioni.campi_atleti
+    where id = (p_dati->>'id')::bigint and associazione_id = v_associazione
+    returning chiave into v_chiave;
+    if v_chiave is null then raise exception 'Campo non disponibile'; end if;
+    update archivio_associazioni.atleti_portale set campi = campi - v_chiave
+    where associazione_id = v_associazione;
+  elsif p_azione = 'atleta_campo' then
+    select f.tipo into v_tipo from archivio_associazioni.campi_atleti f
+    where f.associazione_id = v_associazione and f.chiave = p_dati->>'chiave';
+    if v_tipo is null then raise exception 'Campo non disponibile'; end if;
+    if v_tipo = 'checkbox' then
+      if jsonb_typeof(p_dati->'valore') <> 'boolean' then raise exception 'Valore non valido'; end if;
+    elsif jsonb_typeof(p_dati->'valore') <> 'string' or length(p_dati->>'valore') > 200 then
+      raise exception 'Valore non valido';
+    end if;
+    update archivio_associazioni.atleti_portale
+    set campi = jsonb_set(campi, array[p_dati->>'chiave'], p_dati->'valore')
+    where id = (p_dati->>'atleta_id')::bigint and associazione_id = v_associazione;
+    if not found then raise exception 'Atleta non disponibile'; end if;
   elsif p_azione in ('approva', 'rifiuta') then
     select * into v_richiesta from archivio_associazioni.richieste_genitori
     where id = (p_dati->>'richiesta_id')::bigint and associazione_id = v_associazione and stato = 'pending'

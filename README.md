@@ -14,7 +14,7 @@ L'archivio richiede un account autorizzato per l'associazione. L'invio pubblico 
 
 ### Anteprima Athledo Plus
 
-Per provare il layout Plus in locale, avvia `python3 -m http.server 8000` nella cartella del progetto e apri [index-plus.html](http://localhost:8000/index-plus.html). Il login di questa pagina è solo dimostrativo e non verifica le credenziali; i nuovi moduli conservano i dati solo in memoria e i moduli campi e pulmini possono chiamare API locali. Usala solo in un ambiente di test, con dati fittizi e senza servizi locali reali.
+Per provare il layout Plus in locale, avvia `python3 -m http.server 8000` nella cartella del progetto e apri `http://localhost:8000/index-plus.html?associazione=CODICE`. L'accesso richiede un account amministratore Supabase autorizzato per l'associazione. La Home offre accessi rapidi ad appuntamenti, bacheca e certificati; i suoi contatori e i nuovi moduli sono dimostrativi e i dati sono conservati solo in memoria. Piano settimanale ed elenco strutture sono salvati su Supabase; i pulmini restano in sola visualizzazione. Usare dati fittizi nelle aree demo.
 
 ## Certificati medici delle associazioni
 
@@ -24,12 +24,23 @@ Le pagine sono in tedesco:
 - [Archivio riservato](archivio-certificati.html): accesso Supabase, elenco delle scadenze e download. Le scadenze nei prossimi 30 giorni sono evidenziate; la data inserita deve essere verificata dall'associazione.
 
 Il PDF e i dati sono salvati insieme nel database Supabase. Le funzioni di elenco e download verificano l'appartenenza dell'utente all'associazione richiesta. La pagina non consente ai genitori di consultare quanto inviato. L'invio pubblico è disabilitato inizialmente.
+Il genitore deve inserire la data di scadenza riportata sul certificato; l'archivio segnala i certificati scaduti e quelli in scadenza entro 30 giorni. L'associazione deve verificare la data inserita.
 
 ### Dashboard unificata
 
 L'amministratore accede alla [dashboard](index.html) tramite il link dedicato alla propria associazione e usa l'account Supabase autorizzato per quella associazione. La schermata di login non mostra un elenco di associazioni; il link stabilisce il contesto e la dashboard verifica comunque il permesso prima di mostrare l'interfaccia. L'archivio incorporato condivide la sessione e continua a verificare i permessi sul server per elenco e download.
 
-Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Usare il codice dell'associazione nel link dedicato; senza il parametro la dashboard non consente l'accesso. Le altre sezioni sono demo con dati di esempio: non inserire dati personali reali. I moduli campi e pulmini sono in sola visualizzazione e non chiamano le vecchie API locali. Gli utenti della precedente dashboard devono essere associati a un'associazione nella tabella degli amministratori per continuare ad accedere.
+Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Usare il codice dell'associazione nel link dedicato; senza il parametro la dashboard non consente l'accesso. A parte l'archivio certificati, il portale famiglie, i pagamenti, il piano settimanale e l'elenco strutture, le sezioni sono demo: non inserire dati personali reali. I pulmini sono in sola visualizzazione. Gli utenti della precedente dashboard devono essere associati a un'associazione nella tabella degli amministratori per continuare ad accedere.
+
+La tesoreria usa le quote salvate su Supabase: segnare una quota come pagata registra il pagamento manuale e aggiorna l'elenco. Il pulsante CSV esporta le quote salvate come pagate (manuali e Stripe) e le sessioni pagate tramite link nell'account Stripe Standard associato, inclusi eventuali link non creati da Athledo.
+
+Il CSV riporta gli importi lordi nella più piccola unità della valuta e, per l'euro, anche come importo decimale; non riconcilia rimborsi o commissioni e usa la data di creazione del checkout Stripe, non la data effettiva del pagamento. Verificare i movimenti nella dashboard Stripe. I link generali non identificano automaticamente l'atleta. L'esportazione richiede entrambi i sistemi configurati e si interrompe se uno non è disponibile, senza scaricare un elenco parziale.
+
+### Piano settimanale e messaggio WhatsApp
+
+Eseguire [piano-settimanale.sql](piano-settimanale.sql) e [strutture.sql](strutture.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Nella scheda Campi e palestre, gli amministratori autorizzati possono aggiungere, modificare ed eliminare allenamenti ricorrenti per giorno, orario, squadra e struttura; il piano viene condiviso solo con gli amministratori della stessa associazione. L'orario di fine deve essere successivo all'inizio nello stesso giorno; non è previsto il controllo delle sovrapposizioni. Anche le strutture, distinte tra estive e invernali, sono condivise solo con gli amministratori della stessa associazione. La lista è indipendente dal piano settimanale e dal selettore WhatsApp: rinominare o eliminare una struttura non aggiorna il piano esistente.
+
+Per WhatsApp, compilare squadra, struttura e orario e generare l'anteprima. Il testo può essere modificato prima di aprire WhatsApp; l'invio va confermato lì. Il messaggio non viene salvato nel piano.
 
 ### Configurazione
 
@@ -67,6 +78,21 @@ Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CO
    ```
 
    Per sospenderlo, impostare `invio_attivo = false` per la stessa associazione. Condividere il link della pagina di invio con le famiglie; l'archivio ha un indirizzo distinto.
+
+### Copia dei certificati su Google Drive
+
+I PDF sono salvati nel database Supabase (`archivio_associazioni.certificati`, colonna `pdf`). Ogni associazione può collegare il proprio account Google dall'archivio ("Mit Google Drive verbinden"); i certificati si copiano poi, singolarmente o tutti insieme, in una cartella creata da Athledo. L'originale resta in Supabase.
+
+1. Eseguire di nuovo [associazioni.sql](associazioni.sql) (aggiunge `drive_file_id` e `su_drive`) e poi [google-drive.sql](google-drive.sql).
+2. In Google Cloud creare un client OAuth "Applicazione web" con lo scope `drive.file` e, come URI di reindirizzamento autorizzato, l'indirizzo della funzione `https://<progetto>.supabase.co/functions/v1/google-drive`.
+3. Configurare i segreti Supabase `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (lo stesso URI), `DRIVE_STATE_SECRET` (stringa casuale lunga) e `ALLOWED_ORIGINS` con l'origine della dashboard.
+4. Pubblicare la funzione senza verifica JWT, perché il ritorno di Google non porta un token Supabase (le azioni POST verificano comunque utente e ruolo):
+
+   ```
+   supabase functions deploy google-drive --no-verify-jwt
+   ```
+
+Il refresh token resta solo nel database e non è leggibile dal frontend. Con lo scope `drive.file` Athledo vede soltanto i file che ha creato.
 
 ### Prima dell'uso con dati reali
 
@@ -160,32 +186,46 @@ Test automatici (senza Supabase): `node --test tests/*.test.js`.
 
 ## Quote e pagamenti con Stripe
 
-Le associazioni creano le quote per squadra dalla scheda "Beiträge" della [dashboard](index.html) ([pagamenti.js](pagamenti.js)); i genitori le vedono nel [portale famiglie](famiglie.html) e pagano con carta su una pagina ospitata da Stripe Checkout. I dati della carta non passano mai da queste pagine. Con Stripe Connect (account Express, un conto per associazione) l'importo viene trasferito all'account Stripe dell'associazione, che lo accredita sul suo conto bancario. L'importo è sempre letto dal database, non dal browser. Chi paga con bonifico può essere segnato come pagato a mano dalla dashboard.
+### Link di pagamento generali (solo sandbox)
 
-I metodi di pagamento offerti (carta, SEPA, ecc.) si impostano nella Dashboard Stripe, in Impostazioni > Metodi di pagamento.
+La scheda "Zahlungslinks" di [index-plus.html](index-plus.html) permette a un amministratore autorizzato di creare e copiare un link Stripe con importo fisso da 1 a 10.000 euro. Il link è **riutilizzabile**: chiunque lo riceve può pagare più volte. Non identifica un atleta e non aggiorna automaticamente le quote; verificare i pagamenti nel conto Stripe dell'associazione. Non inserire dati personali nella descrizione.
 
-Configurazione (prova con account Stripe in modalità test):
+La funzione crea prodotto, prezzo e link direttamente sull'account Standard collegato, senza commissione della piattaforma. Accetta solo una chiave Stripe di test e pagamenti con carta. Il collegamento Stripe va gestito dalla piattaforma; la mappatura è separata dai precedenti account Express e non li modifica.
 
-1. Nel SQL Editor di Supabase eseguire [pagamenti.sql](pagamenti.sql), dopo [associazioni.sql](associazioni.sql) e [portale-famiglie.sql](portale-famiglie.sql).
-2. Nella Dashboard Stripe (modalità test) attivare Connect. Poi installare la [Supabase CLI](https://supabase.com/docs/guides/cli), eseguire `supabase login` e `supabase link --project-ref qnwtpqwlovdwtjbuqppu`.
-3. Impostare i segreti (mai nel repository né nelle pagine web). `ALLOWED_ORIGINS` elenca i siti da cui si può tornare dopo il pagamento, separati da virgola; per le prove in Codespaces aggiungere l'indirizzo inoltrato della porta 8000:
+Configurazione per la prova:
+
+1. Verificare in Stripe sandbox che il conto dell'associazione sia **Standard** e collegato alla piattaforma. Copiare l'ID del conto (`acct_...`) dalla dashboard Stripe, senza condividere chiavi o link di onboarding. In sandbox Stripe può consentire pagamenti di prova anche se il conto non risulta abilitato: verificare con un pagamento di prova. Questo non conferma l'abilitazione del conto live.
+2. Nel SQL Editor Supabase eseguire [stripe-link-account.sql](stripe-link-account.sql) dopo [associazioni.sql](associazioni.sql). Solo l'amministratore del progetto Supabase deve associare il conto verificato all'associazione:
+
+   ```sql
+   insert into archivio_associazioni.stripe_link_accounts (associazione_id, stripe_account_id)
+   select id, 'acct_INSERIRE_ID_REALE'
+   from archivio_associazioni.associazioni
+   where codice = 'spg-obervinschgau'
+   on conflict do nothing;
+
+   -- Verificare codice e ID inseriti: un codice inesistente o un conflitto non inserisce nulla.
+   select a.codice, s.stripe_account_id
+   from archivio_associazioni.associazioni a
+   join archivio_associazioni.stripe_link_accounts s on s.associazione_id = a.id
+   where a.codice = 'spg-obervinschgau';
+   ```
+
+   Non sovrascrivere una mappatura esistente senza prima riconciliare il relativo conto e i link creati.
+3. Configurare il segreto Supabase `STRIPE_SECRET_KEY` con una chiave sandbox della piattaforma; non inserirla nel repository, nel frontend o in chat. Configurare `ALLOWED_ORIGINS` con le origini HTTPS ammesse, separate da virgola, inclusa quella usata per la prova.
+4. Collegare la CLI Supabase al progetto e distribuire la funzione:
 
    ```
-   supabase secrets set STRIPE_SECRET_KEY=sk_test_... ALLOWED_ORIGINS=https://seronmp.github.io
+   supabase functions deploy crea-link-generale
+   supabase functions deploy esporta-pagamenti
    ```
 
-4. Pubblicare le funzioni in [supabase/functions](supabase/functions). Il webhook deve essere senza verifica JWT, perché Stripe non invia un token Supabase; la firma di Stripe è verificata nel codice:
+5. Per l'esportazione, eseguire anche [pagamenti.sql](pagamenti.sql) aggiornato dopo [portale-famiglie.sql](portale-famiglie.sql). La funzione di esportazione usa la stessa chiave sandbox e lo stesso account Standard dei link; la configurazione live non è supportata.
+6. Pubblicare anche le modifiche della pagina e degli script. Accedere a `index-plus.html?associazione=CODICE` con un amministratore autorizzato, creare il link e pagare nella sandbox con la carta di prova `4242 4242 4242 4242`, una data futura e un CVC qualsiasi. Verificare la transazione nel conto collegato e nel CSV, insieme a una quota di prova segnata come pagata. Questa prova completa richiede un progetto Supabase e Stripe sandbox configurati.
 
-   ```
-   supabase functions deploy connect-onboarding
-   supabase functions deploy create-checkout
-   supabase functions deploy stripe-webhook --no-verify-jwt
-   ```
+### Checkout precedente
 
-5. Nella Dashboard Stripe > Sviluppatori > Webhook aggiungere l'endpoint `https://qnwtpqwlovdwtjbuqppu.supabase.co/functions/v1/stripe-webhook` (eventi del proprio account, non degli account collegati) per gli eventi `checkout.session.completed` e `checkout.session.async_payment_succeeded`. Copiare il segreto di firma e salvarlo: `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
-6. Nella dashboard, scheda "Beiträge": "Mit Stripe verbinden" e completare la procedura (in modalità test Stripe offre dati di prova). Quando lo stato diventa "Aktiv", creare una quota per una squadra. Il genitore approvato la vede in [famiglie.html](famiglie.html) e può pagare con la carta di prova `4242 4242 4242 4242` (qualsiasi data futura e CVC). Dopo il pagamento il webhook segna la quota come pagata.
-
-Con Connect la piattaforma risulta l'esercente per i pagamenti (addebiti con destinazione): rimborsi e contestazioni passano da Athledo. Prima dell'uso con denaro reale, far verificare con un consulente i termini Stripe, le commissioni, gli obblighi fiscali e le ricevute delle associazioni.
+L'integrazione precedente usa Express e destination charges, non Standard/direct charges: **non usarla per nuovi pagamenti**. La versione locale di `create-checkout` risponde con un errore 503; il blocco diventa effettivo solo dopo il deploy della funzione. Il deploy non chiude le sessioni già create: riconciliarle e gestirle in Stripe prima di riattivare pagamenti per le stesse quote. Conservare il webhook legacy per gli eventi ancora in transito. I link generali descritti sopra non utilizzano questo webhook e non segnano quote come pagate.
 
 ### App installabile sul telefono
 
@@ -194,9 +234,9 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 ### Struttura del progetto
 
 - Pagine: [index.html](index.html) (dashboard), [index-plus.html](index-plus.html) (anteprima Plus), [index-v2.html](index-v2.html) (versione precedente), [certificato-mals.html](certificato-mals.html), [archivio-certificati.html](archivio-certificati.html), [famiglie.html](famiglie.html).
-- Script e stile: [gestione.js](gestione.js) (gestione del portale famiglie), [pagamenti.js](pagamenti.js) (quote e pagamenti), [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
-- Database Supabase: [associazioni.sql](associazioni.sql), [portale-famiglie.sql](portale-famiglie.sql), [pagamenti.sql](pagamenti.sql), [certificati.sql](certificati.sql) (vecchio archivio, non usato).
-- Funzioni Supabase Edge per Stripe: [supabase/functions](supabase/functions) (`connect-onboarding`, `create-checkout`, `stripe-webhook`).
+- Script e stile: [gestione.js](gestione.js), [pagamenti.js](pagamenti.js), [stripe-links.js](stripe-links.js), [piano-settimanale.js](piano-settimanale.js), [whatsapp-preview.js](whatsapp-preview.js), [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
+- Database Supabase: [associazioni.sql](associazioni.sql), [portale-famiglie.sql](portale-famiglie.sql), [pagamenti.sql](pagamenti.sql), [stripe-link-account.sql](stripe-link-account.sql), [piano-settimanale.sql](piano-settimanale.sql), [certificati.sql](certificati.sql) (vecchio archivio, non usato).
+- Funzioni Supabase Edge per Stripe: [supabase/functions](supabase/functions) (`crea-link-generale`, `esporta-pagamenti` e le funzioni legacy `connect-onboarding`, `create-checkout`, `stripe-webhook`).
 - Pubblicazione: [_redirects](_redirects) per Cloudflare, GitHub Pages per il sito pubblicato. Le modifiche locali (portale famiglie, app installabile, layout Plus, test) non sono ancora state inviate al repository, quindi il sito pubblicato ha ancora la versione precedente.
 
 ## Stato del progetto
@@ -208,7 +248,7 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Layout Plus ([athledo-plus.js](athledo-plus.js), [index-plus.html](index-plus.html)): Home, Appuntamenti con presenze, Bacheca e footer, con dati solo in memoria.
 - Portale famiglie collegato a Supabase: accesso e registrazione, richiesta figlio, elenco figli, comunicazioni, appuntamenti e partite ([famiglie.html](famiglie.html), [portale-famiglie.sql](portale-famiglie.sql)).
 - Gestione del portale famiglie nella dashboard (scheda "Familienportal"): squadre, atleti, approvazione richieste, comunicazioni, appuntamenti e partite con convocati ([gestione.js](gestione.js)).
-- Quote e pagamenti: sezione Stripe Connect con quote per squadra, pagamento con carta dal portale famiglie, webhook e segnatura manuale dei bonifici (non ancora provato con Stripe, il database è stato verificato con PostgreSQL).
+- Link Stripe sandbox riutilizzabili con importo fisso nella dashboard Plus; da distribuire e verificare con Stripe e Supabase. Il checkout precedente è in migrazione.
 - Percorsi Cloudflare in [_redirects](_redirects) e test automatici in [tests](tests) (`node --test tests/*.test.js`).
 - App installabile sul telefono: [pwa.js](pwa.js) crea il manifest dal link aperto (compreso il codice associazione), registra il service worker [sw.js](sw.js) e mostra il pulsante "App installieren" (su iOS con istruzioni per "Aggiungi alla schermata Home"). Icone in `icon-192.png` e `icon-512.png`; serve HTTPS. Il service worker non salva mai le risposte di Supabase.
 
@@ -217,7 +257,7 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Inviare al repository le modifiche locali (commit e push), verificare le pagine su GitHub Pages e Cloudflare e provare l'installazione dell'app da un telefono reale.
 - Provare i pagamenti con l'account Stripe di prova: pubblicare le funzioni, impostare i segreti e il webhook (vedi "Quote e pagamenti con Stripe") e fare un pagamento di prova completo.
 - Pagamenti: ricevute per i genitori, rimborsi dalla dashboard e quote per singolo atleta (oggi si creano per squadra).
-- Collegare le sezioni demo della dashboard (atleti, tesoreria, campi, pulmini) a dati reali su Supabase; oggi i dati non vengono salvati.
+- Collegare le sezioni demo della dashboard (atleti e pulmini) a dati reali su Supabase; oggi i dati non vengono salvati.
 - Appuntamenti, presenze e bacheca del layout Plus su Supabase, invece che in memoria.
 - Pagine del footer Plus (`privacy.html`, `agb.html`, `kontakt.html`, `impressum.html`) e informativa privacy reale richiamata dalle pagine con dati sanitari.
 - Unificare `index.html` e `index-plus.html`: i due file sono quasi identici e `index-v2.html` è una versione precedente.

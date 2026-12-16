@@ -32,6 +32,8 @@
       invalid: 'Bitte Bezeichnung, Betrag (mindestens 1 €) und Team prüfen.',
       failed: 'Der Vorgang ist fehlgeschlagen. Bitte erneut versuchen.',
       loadFailed: 'Die Daten konnten nicht geladen werden.',
+      exportPaid: 'Bezahlte Zahlungen als CSV exportieren',
+      exportFailed: 'Der CSV-Export ist fehlgeschlagen. Bitte erneut versuchen.',
       of: 'von'
     },
     it: {
@@ -65,6 +67,8 @@
       invalid: 'Controlla descrizione, importo (minimo 1 €) e squadra.',
       failed: 'Operazione non riuscita. Riprova.',
       loadFailed: 'Impossibile caricare i dati.',
+      exportPaid: 'Esporta pagamenti ricevuti in CSV',
+      exportFailed: 'Esportazione CSV non riuscita. Riprova.',
       of: 'su'
     }
   };
@@ -94,6 +98,75 @@
     if (!titolo || titolo.length > 200 || importo === null || !Number.isInteger(squadra) || squadra <= 0) return null;
     if (form.scadenza && !/^\d{4}-\d{2}-\d{2}$/.test(form.scadenza)) return null;
     return { titolo, importo_centesimi: importo, squadra_id: squadra, scadenza: form.scadenza || '' };
+  }
+
+  function csvCell(value) {
+    const text = String(value ?? '');
+    const safe = /^[\t\r\n]/.test(text) || /^[\s\u0000-\u001f]*[=+\-@]/.test(text) ? "'" + text : text;
+    return '"' + safe.replace(/"/g, '""') + '"';
+  }
+
+  function buildPaidCsv(fees, linkPayments) {
+    if (!Array.isArray(fees) || !Array.isArray(linkPayments)) throw new Error('Invalid payment data');
+    const rows = [[
+      'Quelle', 'Transaktions-ID', 'Athlet', 'Zahler', 'E-Mail', 'Bezeichnung',
+      'Betrag (EUR)', 'Betrag (kleinste Einheit)', 'Währung', 'Zahlungsmethode',
+      'Bezahlt am', 'Checkout erstellt am', 'Zahlungslink-ID'
+    ]];
+    const sessionIds = new Set();
+    for (const fee of fees) {
+      if (!Array.isArray(fee.dovute) || !Number.isSafeInteger(fee.importo_centesimi) ||
+        typeof fee.titolo !== 'string') throw new Error('Invalid fee data');
+      for (const due of fee.dovute) {
+        if (due.stato !== 'paid') continue;
+        if (!Object.hasOwn(due, 'stripe_session_id')) throw new Error('Payment schema update required');
+        if (due.stripe_session_id) sessionIds.add(due.stripe_session_id);
+        rows.push([
+          'Beitrag', due.id, due.atleta, '', '', fee.titolo,
+          (fee.importo_centesimi / 100).toFixed(2).replace('.', ','), fee.importo_centesimi, 'EUR',
+          due.metodo, due.pagato_il, '', ''
+        ]);
+      }
+    }
+    for (const payment of linkPayments) {
+      if (sessionIds.has(payment.id)) continue;
+      if (!payment.id || !payment.payment_link || !Number.isSafeInteger(payment.amount_total) ||
+        !payment.currency || !Number.isFinite(payment.created)) throw new Error('Invalid Stripe payment data');
+      rows.push([
+        'Stripe-Zahlungslink (Sandbox)', payment.id, '', payment.customer_name, payment.customer_email, '',
+        payment.currency.toUpperCase() === 'EUR' ? (payment.amount_total / 100).toFixed(2).replace('.', ',') : '',
+        payment.amount_total, payment.currency.toUpperCase(), 'Stripe',
+        '', new Date(payment.created * 1000).toISOString(), payment.payment_link
+      ]);
+    }
+    return '\ufeff' + rows.map(row => row.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  }
+
+  async function exportPaidTransactions(client, code) {
+    if (typeof code !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code)) throw new Error('Invalid association code');
+    const before = await client.auth.getSession();
+    if (before.error) throw before.error;
+    const userId = before.data.session?.user?.id;
+    if (!userId) throw new Error('Authentication required');
+    const [fees, links] = await Promise.all([
+      client.rpc('pagamenti_amministratore', { p_codice: code, p_azione: 'elenco', p_dati: {} }),
+      client.functions.invoke('esporta-pagamenti', { body: { codice: code } })
+    ]);
+    if (fees.error) throw fees.error;
+    if (links.error) throw links.error;
+    const csv = buildPaidCsv(fees.data?.quote, links.data?.payments);
+    const after = await client.auth.getSession();
+    if (after.error) throw after.error;
+    if (after.data.session?.user?.id !== userId) throw new Error('Authentication changed');
+    const url = root.URL.createObjectURL(new root.Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    try {
+      const link = root.document.createElement('a');
+      link.href = url;
+      link.download = `zahlungen-${code}.csv`;
+      link.click();
+    } finally {
+      root.setTimeout(() => root.URL.revokeObjectURL(url), 1000);
+    }
   }
 
   const INPUT = 'w-full rounded border border-slate-300 text-sm p-2';
@@ -154,7 +227,10 @@
         </section>
 
         <section class="bg-white p-5 rounded-xl border border-slate-200">
-          <h3 class="font-bold mb-2">${escapeHtml(t.fees)}</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-bold">${escapeHtml(t.fees)}</h3>
+            <button type="button" data-action="export-paid" class="${BUTTON} bg-emerald-600 text-white">${escapeHtml(t.exportPaid)}</button>
+          </div>
           ${fees ? `<ul class="divide-y">${fees}</ul>` : `<p class="text-sm text-slate-500">${escapeHtml(t.noFees)}</p>`}
         </section>
       </div>`;
@@ -245,24 +321,36 @@
       run('quota', payload, !payload);
     });
 
-    container.addEventListener('click', event => {
+    container.addEventListener('click', async event => {
       const button = event.target.closest('button[data-action]');
       if (!button) return;
       const action = button.dataset.action;
       if (action === 'connect') openStripe('collega');
       else if (action === 'panel') openStripe('pannello');
       else if (action === 'refresh') reload(true);
+      else if (action === 'export-paid') {
+        button.disabled = true;
+        say('');
+        try {
+          await exportPaidTransactions(client, code);
+        } catch (error) {
+          console.error('Zahlungsexport fehlgeschlagen:', error);
+          say(text('exportFailed'));
+        } finally {
+          button.disabled = false;
+        }
+      }
       else if (action === 'mark-paid') {
-        if (root.confirm(text('confirmPaid'))) run('segna_pagato', { id: Number(button.closest('[data-due]').dataset.due) });
+        if (root.confirm(text('confirmPaid'))) await run('segna_pagato', { id: Number(button.closest('[data-due]').dataset.due) });
       } else if (action === 'delete-fee') {
-        if (root.confirm(text('confirmDelete'))) run('elimina_quota', { id: Number(button.closest('[data-fee]').dataset.fee) });
+        if (root.confirm(text('confirmDelete'))) await run('elimina_quota', { id: Number(button.closest('[data-fee]').dataset.fee) });
       }
     });
 
     return { reload: () => reload(true), redraw: draw };
   }
 
-  const api = { escapeHtml, parseEuro, formatEuro, buildFeePayload, render, mount };
+  const api = { escapeHtml, parseEuro, formatEuro, buildFeePayload, buildPaidCsv, exportPaidTransactions, render, mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AthledoPagamenti = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,24 +10,6 @@
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
-  <div class="pitch-watermark" aria-hidden="true">
-    <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#15803d" stroke-width="3">
-        <rect x="80" y="55" width="1040" height="690" rx="28"/>
-        <path d="M600 55v690M80 400h1040"/>
-        <circle cx="600" cy="400" r="118"/>
-        <circle cx="600" cy="400" r="5" fill="#15803d"/>
-        <path d="M80 250h170v300H80m1040-300h-170v300h170"/>
-        <path d="M80 320h72v160H80m1040-160h-72v160h72"/>
-        <circle cx="250" cy="400" r="5" fill="#15803d"/>
-        <circle cx="950" cy="400" r="5" fill="#15803d"/>
-      </g>
-      <g transform="translate(945 545) rotate(-17)" stroke="#15803d" stroke-width="3">
-        <circle cx="0" cy="0" r="74" fill="#fff" fill-opacity=".72"/>
-        <path d="m0-28 27 20-10 32h-34L-27-8zM-27-8l-24-17m78 17 24-17M-17 24l-8 39m42-39 8 39M-34 24l-36 12m70-12 36 12"/>
-      </g>
-    </svg>
-  </div>
 
   <!-- 1. SCHERMATA DI LOGIN -->
   <div id="login-container" class="max-w-md mx-auto mt-20 bg-white p-6 rounded-xl shadow-md border border-slate-200">
@@ -63,12 +45,12 @@
         </div>
         
         <!-- Navigazione Moduli -->
-        <nav class="order-last w-full flex items-center space-x-1 overflow-x-auto">
+        <nav class="dashboard-nav order-last w-full flex items-center overflow-x-auto" aria-label="Dashboard navigation">
           <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">🏥 Ärztliche Atteste</button>
           <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_manage">👥 Familienportal</button>
           <button onclick="switchTab('payments')" id="tab-payments" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_payments">💳 Beiträge</button>
           <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">📋 Anagrafica & Moduli</button>
-          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">⚽ Campi & Palestre</button>
+          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">🏟️ Campi & Palestre</button>
           <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">🚌 Gestione Pulmini</button>
           <button onclick="switchTab('treasury')" id="tab-treasury" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_treasury">💶 Tesoreria & Quote</button>
         </nav>
@@ -101,7 +83,7 @@
       <div id="section-manage" class="hidden"></div>
       <div id="section-payments" class="hidden"></div>
 
-      <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Demobereich: Beispieldaten, keine echten Vereinsdaten. Änderungen werden nicht dauerhaft gespeichert. Plätze und Fahrzeuge sind nur zur Ansicht. Bitte keine echten personenbezogenen Daten eingeben.</p>
+      <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.</p>
 
       <!-- SEZIONE 1: ANAGRAFICA ATLETI -->
       <div id="section-athletes" class="hidden space-y-6">
@@ -126,19 +108,11 @@
               <h2 class="text-lg font-bold text-slate-800" data-i18n="athletes_list">Anagrafica Atleti SPG</h2>
               <p class="text-xs text-slate-500">Mals • Burgeis • Laatsch • Taufers</p>
             </div>
-            
-            <!-- FILTRO RAPIDO & PULSANTE NUOVA ISCRIZIONE -->
-            <div class="flex items-center gap-2">
-              <select id="club-filter" onchange="renderAthletes()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="" data-i18n="all_clubs">Alle Vereine</option>
-                <option value="Mals">ASV Mals</option>
-                <option value="Burgeis">ASV Burgeis</option>
-                <option value="Laatsch">ASV Laatsch</option>
-                <option value="Taufers">ASV Taufers</option>
-              </select>
-              
-              <button onclick="openCheckoutModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition" data-i18n="btn_new_registration">+ Nuova Iscrizione & Ricevuta</button>
-            </div>
+            <form onsubmit="handleAddAthlete(event)" class="flex flex-wrap items-center gap-2">
+              <input id="athlete-add-name" required maxlength="150" data-i18n-placeholder="athlete_name_placeholder" placeholder="z. B. Jonas Kofler" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+              <select id="athlete-add-team" required class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition" data-i18n="btn_add_athlete">+ Mitglied hinzufügen</button>
+            </form>
           </div>
 
           <div class="overflow-x-auto">
@@ -146,14 +120,10 @@
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100">
                   <th class="p-4" data-i18n="th_name">Nome & Cognome</th>
-                  <th class="p-4" data-i18n="th_email">Email Genitore</th>
-                  <th class="p-4" data-i18n="th_club">Associazione Emittente</th>
-                  <th class="p-4" data-i18n="th_lang">Lingua</th>
-                  <th class="p-4" data-i18n="th_med_exp">Stato / Visita Medica</th>
-                  <th class="p-4 text-right" data-i18n="th_actions">Azioni</th>
+                  <th class="p-4" data-i18n="th_team">Squadra</th>
                 </tr>
               </thead>
-              <tbody id="athletes-tbody" class="divide-y divide-slate-100 text-sm">
+              <tbody id="athletes-tbody" onchange="handleAthleteFieldChange(event)" class="divide-y divide-slate-100 text-sm">
                 <!-- Render dinamico -->
               </tbody>
             </table>
@@ -162,83 +132,11 @@
       </div>
 
       <!-- SEZIONE TESORERIA & QUOTE -->
-      <div id="section-treasury" class="hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800" data-i18n="treasury_title">Gestione Tesoreria & Quote Associative</h2>
-            <p class="text-xs text-slate-500" data-i18n="treasury_subtitle">Monitoraggio pagamenti, saldi e scadenze quote iscrizione</p>
-          </div>
-          <button onclick="openPaymentModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition" data-i18n="btn_record_payment">+ Registra Pagamento</button>
-        </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 border-b">
-                  <th class="p-3 border-r" data-i18n="th_name">Atleta</th>
-                  <th class="p-3 border-r" data-i18n="th_club">Associazione</th>
-                  <th class="p-3 border-r" data-i18n="th_amount">Importo Quota</th>
-                  <th class="p-3 border-r" data-i18n="th_fee_status">Stato Pagamento</th>
-                  <th class="p-3 text-right" data-i18n="th_actions">Azioni</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                <tr>
-                  <td class="p-3 font-medium text-slate-800">Lukas Hofer</td>
-                  <td class="p-3">ASV Burgeis</td>
-                  <td class="p-3 font-mono font-bold">€ 150,00</td>
-                  <td class="p-3"><span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-semibold" data-i18n="status_pending">In Sospeso</span></td>
-                  <td class="p-3 text-right space-x-2">
-                    <button onclick="markAsPaid(this)" class="text-emerald-600 hover:underline font-semibold" data-i18n="mark_paid">Als bezahlt markieren</button>
-                    <button onclick="printReceipt('Lukas Hofer', '€ 150,00', 'ASV Burgeis')" class="text-slate-600 hover:text-slate-900 bg-slate-100 px-2 py-1 rounded font-medium" data-i18n="print_pdf">🖨️ PDF drucken</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      <div id="section-treasury" class="hidden space-y-6"></div>
 
       <!-- SEZIONE 2: CAMPI & PALESTRE -->
       <div id="section-facilities" class="hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="text-sm font-bold text-slate-800" data-i18n="week_plan">📅 Wochenplan für Sportplätze und Hallen</h3>
-            <span class="text-xs text-slate-500 font-medium" data-i18n="week_range">Woche: 07.09. – 13.09.</span>
-          </div>
-
-          <table class="w-full border-collapse text-center text-[10px]">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
-                <th class="p-2 border-r border-slate-300 w-16" data-i18n="schedule_time">Uhrzeit</th>
-                <th class="p-2 border-r border-slate-300" data-i18n="monday">Montag</th>
-                <th class="p-2 border-r border-slate-300" data-i18n="tuesday">Dienstag</th>
-                <th class="p-2 border-r border-slate-300" data-i18n="wednesday">Mittwoch</th>
-                <th class="p-2 border-r border-slate-300" data-i18n="thursday">Donnerstag</th>
-                <th class="p-2 border-r border-slate-300" data-i18n="friday">Freitag</th>
-                <th class="p-2" data-i18n="saturday">Samstag</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-              <tr class="h-12">
-                <td class="font-bold bg-slate-50 border-r border-slate-300 text-slate-600">16:00</td>
-                <td class="p-1 border-r border-slate-200 bg-amber-50 text-amber-900 font-semibold rounded">
-                  <div class="p-1 bg-amber-100 rounded border border-amber-200">U8 Mädels<br><span class="text-[9px] font-normal text-amber-700">Maletestiger</span></div>
-                </td>
-                <td class="p-1 border-r border-slate-200 bg-blue-50 text-blue-900 font-semibold">
-                  <div class="p-1 bg-blue-100 rounded border border-blue-200">U9<br><span class="text-[9px] font-normal text-blue-700">Hauptplatz</span></div>
-                </td>
-                <td class="p-1 border-r border-slate-200"></td>
-                <td class="p-1 border-r border-slate-200 bg-rose-50 text-rose-900">
-                  <div class="p-1 bg-rose-100 rounded border border-rose-200">U10</div>
-                </td>
-                <td class="p-1 border-r border-slate-200"></td>
-                <td class="p-1"></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section id="weekly-plan"></section>
 
         <!-- Box Generatore WhatsApp -->
         <div id="wa-container" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
@@ -269,11 +167,11 @@
         <!-- Form Aggiunta/Modifica Strutture -->
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
           <h3 id="facility-form-title" class="text-base font-semibold text-slate-800" data-i18n="facility_add">➕ Sportanlage hinzufügen / bearbeiten</h3>
-          <form id="facility-form" onsubmit="handleFacilitySubmit(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <form id="facility-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <input type="hidden" id="facility-id">
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="facility_name">Name der Sportanlage *</label>
-              <input type="text" id="facility-name" required placeholder="z. B. Kunstrasenplatz Mals" data-i18n-placeholder="facility_name_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="text" id="facility-name" required maxlength="150" placeholder="z. B. Kunstrasenplatz Mals" data-i18n-placeholder="facility_name_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="facility_type">Art *</label>
@@ -284,13 +182,15 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="schedule_notes">Zeiten / Hinweise</label>
-              <input type="text" id="facility-schedule" placeholder="z. B. Mo. 17:00 U11" data-i18n-placeholder="facility_schedule_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="text" id="facility-schedule" maxlength="1000" placeholder="z. B. Mo. 17:00 U11" data-i18n-placeholder="facility_schedule_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
             <div class="flex items-end gap-2">
               <button type="submit" id="facility-submit-btn" class="flex-1 py-2 px-4 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition" data-i18n="save">Speichern</button>
-              <button type="button" id="facility-cancel-btn" onclick="resetFacilityForm()" class="hidden py-2 px-3 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" data-i18n="cancel">Abbrechen</button>
+              <button type="button" id="facility-cancel-btn" class="hidden py-2 px-3 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" data-i18n="cancel">Abbrechen</button>
             </div>
           </form>
+          <p id="facility-status" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
+          <p data-i18n="facility_plan_note" class="text-xs text-slate-500">Anlagenliste und Wochenplan werden getrennt verwaltet. Änderungen an Anlagen aktualisieren den Wochenplan nicht automatisch.</p>
         </div>
 
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -387,65 +287,7 @@
 
   </div> <!-- Fine #app-content -->
 
-  <!-- MODAL 1: Nuova/Modifica Iscrizione Atleta -->
-  <div id="checkoutModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 id="athlete-modal-title" class="text-lg font-bold text-slate-800" data-i18n="modal_title">Nuova Iscrizione & Ricevuta</h3>
-        <button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
-      </div>
-
-      <form onsubmit="handleAthleteFormSubmit(event)" class="space-y-4">
-        <input type="hidden" id="athlete-edit-index" value="-1">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_athlete_name">Nome Atleta / Minore</label>
-          <input type="text" id="athleteName" placeholder="z. B. Jonas Kofler" data-i18n-placeholder="athlete_name_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_parent_email">Email Genitore / Tutore</label>
-          <input type="email" id="parentEmail" placeholder="z. B. eltern@example.com" data-i18n-placeholder="parent_email_placeholder" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-2" data-i18n="label_receipt_club">Intestazione Ricevuta Fiscale Per:</label>
-          <div class="grid grid-cols-2 gap-2 text-sm">
-            <label class="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-slate-50">
-              <input type="radio" name="club" value="Mals" checked class="text-emerald-600 focus:ring-emerald-500">
-              <span>ASV Mals</span>
-            </label>
-            <label class="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-slate-50">
-              <input type="radio" name="club" value="Burgeis" class="text-emerald-600 focus:ring-emerald-500">
-              <span>ASV Burgeis</span>
-            </label>
-            <label class="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-slate-50">
-              <input type="radio" name="club" value="Laatsch" class="text-emerald-600 focus:ring-emerald-500">
-              <span>ASV Laatsch</span>
-            </label>
-            <label class="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-slate-50">
-              <input type="radio" name="club" value="Taufers" class="text-emerald-600 focus:ring-emerald-500">
-              <span>ASV Taufers</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Container Campi Dinamici -->
-        <div id="dynamicFieldsContainer" class="space-y-4 pt-2 border-t border-slate-100"></div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="label_fee">Quota Iscrizione</label>
-          <input type="text" value="€ 150,00" readonly class="w-full px-3 py-2 bg-slate-100 border rounded-lg text-sm font-bold text-slate-700">
-        </div>
-
-        <div class="pt-3 flex justify-end space-x-3">
-          <button type="button" onclick="closeCheckoutModal()" class="px-4 py-2 border rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50" data-i18n="btn_cancel">Annulla</button>
-          <button type="submit" id="athlete-submit-btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold shadow-sm" data-i18n="btn_confirm">Conferma & Genera Ricevuta</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL 2: Admin Form Builder -->
+  <!-- Admin Form Builder -->
   <div id="fieldBuilderModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-5">
       <div class="flex justify-between items-center border-b pb-3">
@@ -490,7 +332,6 @@
       auth: { storageKey: 'athledo-certificati-auth' }
     }) : null;
 
-    const FACILITIES_API_URL = 'http://localhost:3000/api/facilities';
     const API_URL = 'http://localhost:3000/api/buses';
     const TENANT_ID = '57aca40f-9ed3-4890-999a-c37513aedc46';
 
@@ -502,9 +343,9 @@
         parent_link: "Apri il link di invio per i genitori",
         parent_link_notice: "L'invio funziona solo se è stato abilitato per l'associazione.",
         logout: "Esci",
-        demo_notice: "Area demo: dati di esempio, non dati reali dell'associazione. Le modifiche non vengono salvate in modo permanente. Campi e pulmini sono in sola visualizzazione. Non inserire dati personali reali.",
+        demo_notice: "Il piano settimanale e l'elenco strutture vengono salvati per la società. Le altre aree demo contengono dati di esempio; i pulmini sono in sola visualizzazione. Non inserire dati personali reali nelle aree demo.",
         nav_athletes: "📋 Anagrafica & Moduli",
-        nav_facilities: "⚽ Campi & Palestre",
+        nav_facilities: "🏟️ Campi & Palestre",
         nav_fleet: "🚌 Gestione Pulmini",
         nav_treasury: "💶 Tesoreria & Quote",
         total_athletes: "Atleti Tesserati",
@@ -514,6 +355,11 @@
         btn_new_registration: "+ Nuova Iscrizione & Ricevuta",
         btn_manage_fields: "Campi Dynamic",
         th_name: "Nome & Cognome",
+        th_team: "Squadra",
+        btn_add_athlete: "+ Aggiungi membro",
+        choose_team: "– squadra –",
+        need_team: "Crea prima una squadra nel portale famiglie",
+        athlete_add_error: "Impossibile aggiungere il membro.",
         th_email: "Email Genitore",
         th_club: "Associazione Emittente",
         th_lang: "Lingua",
@@ -602,9 +448,13 @@
         no_facilities: "Nessuna struttura trovata per questa stagione.",
         edit: "Modifica",
         delete: "Elimina",
-        delete_facility_confirm: "Sei sicuro di voler eliminare questa struttura?",
-        save_facility_error: "Errore durante il salvataggio della struttura.",
-        delete_facility_error: "Errore durante l'eliminazione.",
+        delete_facility_confirm: "Eliminare questa struttura? Il piano settimanale resterà invariato.",
+        save_facility_error: "Salvataggio non confermato. Controlla l'elenco prima di riprovare.",
+        delete_facility_error: "Eliminazione non confermata. Riapri la sezione per controllare l'elenco.",
+        load_facility_error: "Impossibile caricare le strutture. Controlla la configurazione Supabase e riapri la sezione.",
+        refresh_facility_error: "Modifica salvata, ma impossibile aggiornare l'elenco. Riapri la sezione.",
+        invalid_facility: "Controlla nome, tipo e note della struttura.",
+        facility_plan_note: "L'elenco strutture e il piano settimanale sono separati. Le modifiche alle strutture non aggiornano automaticamente il piano.",
         no_custom_fields: "Nessun campo personalizzato configurato.",
         no_athletes: "Nessun atleta registrato per questa associazione.",
         status_active: "Attivo",
@@ -653,9 +503,9 @@
         parent_link: "Link zum Einreichen für Eltern öffnen",
         parent_link_notice: "Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.",
         logout: "Abmelden",
-        demo_notice: "Demobereich: Beispieldaten, keine echten Vereinsdaten. Änderungen werden nicht dauerhaft gespeichert. Plätze und Fahrzeuge sind nur zur Ansicht. Bitte keine echten personenbezogenen Daten eingeben.",
+        demo_notice: "Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.",
         nav_athletes: "📋 Mitglieder & Formulare",
-        nav_facilities: "⚽ Plätze & Hallen",
+        nav_facilities: "🏟️ Plätze & Hallen",
         nav_fleet: "🚌 Kleinbusse Verwaltung",
         nav_treasury: "💶 Finanzwesen & Beiträge",
         total_athletes: "Registrierte Athleten",
@@ -665,6 +515,11 @@
         btn_new_registration: "+ Neue Einschreibung & Bestätigung",
         btn_manage_fields: "Formularfelder",
         th_name: "Name & Nachname",
+        th_team: "Team",
+        btn_add_athlete: "+ Mitglied hinzufügen",
+        choose_team: "– Team –",
+        need_team: "Bitte zuerst im Familienportal ein Team anlegen",
+        athlete_add_error: "Das Mitglied konnte nicht hinzugefügt werden.",
         th_email: "E-Mail Erziehungsberechtigte",
         th_club: "Ausstellender Verein",
         th_lang: "Sprache",
@@ -753,9 +608,13 @@
         no_facilities: "Für diese Saison wurden keine Sportanlagen gefunden.",
         edit: "Bearbeiten",
         delete: "Löschen",
-        delete_facility_confirm: "Möchten Sie diese Sportanlage wirklich löschen?",
-        save_facility_error: "Fehler beim Speichern der Sportanlage.",
-        delete_facility_error: "Fehler beim Löschen der Sportanlage.",
+        delete_facility_confirm: "Diese Sportanlage löschen? Der Wochenplan bleibt unverändert.",
+        save_facility_error: "Speichern nicht bestätigt. Bitte vor einem erneuten Versuch die Anlagenliste prüfen.",
+        delete_facility_error: "Löschen nicht bestätigt. Bitte den Bereich zur Prüfung erneut öffnen.",
+        load_facility_error: "Die Sportanlagen konnten nicht geladen werden. Bitte Supabase-Konfiguration prüfen und den Bereich erneut öffnen.",
+        refresh_facility_error: "Änderung gespeichert, aber die Anlagenliste konnte nicht aktualisiert werden. Bitte den Bereich erneut öffnen.",
+        invalid_facility: "Bitte Name, Art und Hinweise der Sportanlage prüfen.",
+        facility_plan_note: "Anlagenliste und Wochenplan werden getrennt verwaltet. Änderungen an Anlagen aktualisieren den Wochenplan nicht automatisch.",
         no_custom_fields: "Keine benutzerdefinierten Felder eingerichtet.",
         no_athletes: "Für diesen Verein sind keine Athleten registriert.",
         status_active: "Aktiv",
@@ -803,13 +662,11 @@
     const translate = key => i18n[currentLang][key] || i18n.de[key] || key;
     let currentSeason = 'summer';
     let accessGeneration = 0;
+    const escapeAttr = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let dynamicFields = [];
     let buses = [];
-    let facilities = [];
-    let athletes = [
-      { name: "Lukas Hofer", email: "lukas.hofer@example.com", club: "ASV Burgeis", lang: "IT", status: "Attivo", customFields: {} },
-      { name: "Mario Rosi", email: "mario.rossi@example.test", club: "ASV Mals", lang: "IT", status: "Attivo", customFields: {} }
-    ];
+    let athletes = [];
+    let teamNames = new Map();
 
     // ---- GESTIONE LOGIN & SESSIONE SUPABASE ----
     window.handleLogin = async function() {
@@ -882,13 +739,34 @@
         const submission = new URL('certificato-mals.html', location.href);
         submission.searchParams.set('associazione', selectedCode);
         document.getElementById('parent-link').href = submission.href;
+        if (!window.weeklyPlan && window.AthledoPiano) {
+          window.weeklyPlan = window.AthledoPiano.mount(document.getElementById('weekly-plan'), {
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+        } else if (!window.AthledoPiano) {
+          console.error('Wochenplan-Modul nicht verfügbar');
+          document.getElementById('weekly-plan').textContent = 'Der Wochenplan ist nicht verfügbar.';
+        }
+        if (!window.facilitiesManager && window.AthledoStrutture) {
+          window.facilitiesManager = window.AthledoStrutture.mount({
+            client: supabaseClient, code: selectedCode, getSeason: () => currentSeason, setSeason, translate
+          });
+        } else if (!window.AthledoStrutture) {
+          console.error('Sportanlagen-Modul nicht verfügbar');
+          document.getElementById('facility-status').textContent = translate('load_facility_error');
+        }
         if (window.AthledoGestione && !window.familyAdmin) {
           window.familyAdmin = window.AthledoGestione.mount(document.getElementById('section-manage'), {
-            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang, onChange: syncPortalData
           });
         }
         if (window.AthledoPagamenti && !window.paymentsAdmin) {
           window.paymentsAdmin = window.AthledoPagamenti.mount(document.getElementById('section-payments'), {
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+        }
+        if (window.AthledoPagamenti && !window.treasuryPayments) {
+          window.treasuryPayments = window.AthledoPagamenti.mount(document.getElementById('section-treasury'), {
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
@@ -914,7 +792,11 @@
       document.getElementById('demo-notice').classList.toggle('hidden', tab === 'certificates' || tab === 'manage' || tab === 'payments');
       document.getElementById('manage-fields').classList.toggle('hidden', tab === 'certificates' || tab === 'manage' || tab === 'payments');
       if (tab === 'manage' && window.familyAdmin) window.familyAdmin.reload();
+      if (tab === 'athletes' && window.familyAdmin) window.familyAdmin.reload();
       if (tab === 'payments' && window.paymentsAdmin) window.paymentsAdmin.reload();
+      if (tab === 'treasury' && window.treasuryPayments) window.treasuryPayments.reload();
+      if (tab === 'facilities' && window.weeklyPlan) window.weeklyPlan.load();
+      if (tab === 'facilities' && window.facilitiesManager) window.facilitiesManager.load();
     };
 
     window.setSeason = function(season) {
@@ -926,35 +808,8 @@
         document.getElementById('btn-season-winter').className = "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-emerald-700 shadow-sm";
         document.getElementById('btn-season-summer').className = "px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-white/50";
       }
-      renderFacilitiesTable();
+      window.facilitiesManager?.render();
     };
-
-    function renderFacilitiesTable() {
-      const tbody = document.getElementById('facilities-tbody');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-      
-      const filtered = facilities.filter(f => f.type === currentSeason);
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">${translate('no_facilities')}</td></tr>`;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="p-3 font-bold text-slate-800">${item.name}</td>
-          <td class="p-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-slate-600 font-semibold">${item.type === 'summer' ? translate('summer') : translate('winter')}</span></td>
-          <td class="p-3 text-slate-600">${item.schedule || '-'}</td>
-          <td class="p-3 text-right space-x-2">
-            <button onclick="editFacility('${item.id}')" class="text-emerald-600 hover:underline font-semibold">${translate('edit')}</button>
-            <button onclick="deleteFacility('${item.id}')" class="text-rose-600 hover:underline font-semibold">${translate('delete')}</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
 
     window.setLanguage = function(lang) {
       currentLang = lang;
@@ -977,170 +832,80 @@
       });
       if (window.familyAdmin) window.familyAdmin.redraw();
       if (window.paymentsAdmin) window.paymentsAdmin.redraw();
+      if (window.treasuryPayments) window.treasuryPayments.redraw();
+      if (window.weeklyPlan) window.weeklyPlan.redraw();
       document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
         const key = element.getAttribute('data-i18n-placeholder');
         if (i18n[lang][key]) {
           element.setAttribute('placeholder', i18n[lang][key]);
         }
       });
-      renderDynamicFields();
       renderAthletes();
-      renderFacilitiesTable();
+      window.facilitiesManager?.redraw();
       renderBuses();
     };
 
-    // ---- GESTIONE ATLETI E CAMPI DINAMICI ----
-    function renderDynamicFields(existingData = {}) {
-      const container = document.getElementById('dynamicFieldsContainer');
-      if (!container) return;
-      container.innerHTML = '';
-
-      if (dynamicFields.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 italic">${translate('no_custom_fields')}</p>`;
-        return;
-      }
-
-      dynamicFields.forEach(field => {
-        const labelText = (typeof currentLang !== 'undefined' && currentLang === 'de') ? field.nameDE : field.nameIT;
-        const fieldValue = existingData[field.key] !== undefined ? existingData[field.key] : '';
-        const div = document.createElement('div');
-
-        if (field.type === 'checkbox') {
-          div.className = 'flex items-center space-x-2 pt-2';
-          div.innerHTML = `
-            <input type="checkbox" id="dyn_${field.key}" ${fieldValue ? 'checked' : ''} class="text-emerald-600 rounded focus:ring-emerald-500 w-4 h-4">
-            <label class="text-sm font-medium text-slate-700">${labelText}</label>
-          `;
-        } else {
-          div.innerHTML = `
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">${labelText}</label>
-            <input type="${field.type}" id="dyn_${field.key}" value="${fieldValue}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-          `;
-        }
-        container.appendChild(div);
-      });
+    // ---- ATHLETEN UND ZUSATZFELDER (Daten aus dem Familienportal) ----
+    function syncPortalData(data) {
+      teamNames = new Map((data.squadre || []).map(team => [team.id, team.nome]));
+      athletes.splice(0, athletes.length, ...(data.atleti || []));
+      dynamicFields = data.campi || [];
+      renderAthletes();
     }
 
     function renderAthletes() {
       const tbody = document.getElementById('athletes-tbody');
       const countLabel = document.getElementById('athletes-count');
-      const selectedClub = document.getElementById('club-filter')?.value || '';
       if (!tbody) return;
 
-      tbody.innerHTML = '';
+      if (countLabel) countLabel.textContent = athletes.length;
 
-      const filteredAthletes = athletes.filter(athlete => {
-        if (!selectedClub) return true;
-        return athlete.club === selectedClub;
-      });
+      const teamSelect = document.getElementById('athlete-add-team');
+      if (teamSelect) {
+        const selected = teamSelect.value;
+        teamSelect.innerHTML = `<option value="">${escapeAttr(translate(teamNames.size ? 'choose_team' : 'need_team'))}</option>` +
+          [...teamNames].map(([id, name]) => `<option value="${escapeAttr(id)}">${escapeAttr(name)}</option>`).join('');
+        teamSelect.value = selected;
+      }
 
-      if(countLabel) countLabel.textContent = filteredAthletes.length;
-
-      if (filteredAthletes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">${translate('no_athletes')}</td></tr>`;
+      if (athletes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="2" class="p-4 text-center text-slate-400">${translate('no_athletes')}</td></tr>`;
         return;
       }
 
-      filteredAthletes.forEach((athlete) => {
-        const realIndex = athletes.indexOf(athlete);
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="p-4 font-medium text-slate-900">${athlete.name}</td>
-          <td class="p-4 text-slate-600 font-mono text-xs">${athlete.email}</td>
-          <td class="p-4"><span class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs rounded-full font-semibold">ASV ${athlete.club}</span></td>
-          <td class="p-4"><span class="px-2 py-1 bg-green-50 text-green-700 text-xs rounded font-semibold">${athlete.lang}</span></td>
-          <td class="p-4"><span class="px-2 py-1 bg-emerald-100 text-emerald-800 text-xs rounded font-semibold">${athlete.status === 'Attivo' ? translate('status_active') : athlete.status}</span></td>
-          <td class="p-4 text-right space-x-2">
-            <button onclick="editAthlete(${realIndex})" class="text-emerald-600 hover:text-emerald-800 font-medium text-xs">${translate('edit')}</button>
-            <button onclick="deleteAthlete(${realIndex})" class="text-rose-600 hover:text-rose-800 font-medium text-xs">${translate('delete')}</button>
+      const renderField = window.AthledoGestione?.renderAthleteField;
+      tbody.innerHTML = athletes.map(athlete => `
+        <tr>
+          <td class="p-4 font-medium text-slate-900">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span>${escapeAttr(athlete.nome)}</span>
+              ${renderField ? dynamicFields.map(field => renderField(athlete, field, currentLang)).join('') : ''}
+            </div>
           </td>
-        `;
-        tbody.appendChild(tr);
-      });
+          <td class="p-4"><span class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs rounded-full font-semibold">${escapeAttr(teamNames.get(athlete.squadra_id) || '')}</span></td>
+        </tr>`).join('');
     }
 
-    window.openCheckoutModal = function() {
-      document.getElementById('athlete-edit-index').value = -1;
-      document.getElementById('athleteName').value = '';
-      document.getElementById('parentEmail').value = '';
-      
-      const defaultClub = document.querySelector('input[name="club"][value="Mals"]');
-      if (defaultClub) defaultClub.checked = true;
-
-      renderDynamicFields({});
-
-      document.getElementById('athlete-modal-title').textContent = translate('athlete_modal_new');
-      document.getElementById('athlete-submit-btn').textContent = translate('confirm_receipt');
-      document.getElementById('checkoutModal').classList.remove('hidden');
-    };
-
-    window.closeCheckoutModal = function() { document.getElementById('checkoutModal').classList.add('hidden'); };
-
-    window.editAthlete = function(index) {
-      const athlete = athletes[index];
-      if (!athlete) return;
-      
-      document.getElementById('athlete-edit-index').value = index;
-      document.getElementById('athleteName').value = athlete.name;
-      document.getElementById('parentEmail').value = athlete.email;
-      
-      const radio = document.querySelector(`input[name="club"][value="${athlete.club}"]`);
-      if (radio) radio.checked = true;
-
-      renderDynamicFields(athlete.customFields || {});
-
-      document.getElementById('athlete-modal-title').textContent = translate('athlete_modal_edit');
-      document.getElementById('athlete-submit-btn').textContent = translate('save_changes');
-      document.getElementById('checkoutModal').classList.remove('hidden');
-    };
-
-    window.deleteAthlete = function(index) {
-      if (!confirm(translate('athlete_delete_confirm'))) return;
-      athletes.splice(index, 1);
-      renderAthletes();
-    };
-
-    window.handleAthleteFormSubmit = function(event) {
+    window.handleAddAthlete = async function(event) {
       event.preventDefault();
-      const editIndex = parseInt(document.getElementById('athlete-edit-index').value, 10);
-      const name = document.getElementById('athleteName').value;
-      const email = document.getElementById('parentEmail').value;
-      const clubInput = document.querySelector('input[name="club"]:checked');
-      const club = clubInput ? clubInput.value : 'Mals';
+      if (!window.familyAdmin) return;
+      const nameInput = document.getElementById('athlete-add-name');
+      const saved = await window.familyAdmin.addAthlete(nameInput.value, document.getElementById('athlete-add-team').value);
+      if (saved) nameInput.value = '';
+      else alert(translate('athlete_add_error'));
+    };
 
-      const customFieldsData = {};
-      dynamicFields.forEach(field => {
-        const input = document.getElementById(`dyn_${field.key}`);
-        if (input) {
-          customFieldsData[field.key] = field.type === 'checkbox' ? input.checked : input.value;
-        }
-      });
-
-      if (editIndex >= 0 && athletes[editIndex]) {
-        athletes[editIndex].name = name;
-        athletes[editIndex].email = email;
-        athletes[editIndex].club = club;
-        athletes[editIndex].customFields = customFieldsData;
-      } else {
-        athletes.push({
-          name: name,
-          email: email,
-          club: club,
-          lang: (typeof currentLang !== 'undefined' ? currentLang.toUpperCase() : 'IT'),
-          status: "Attivo",
-          customFields: customFieldsData
-        });
-      }
-
-      renderAthletes();
-      closeCheckoutModal();
+    window.handleAthleteFieldChange = function(event) {
+      const input = event.target.closest('[data-field]');
+      if (!input || !window.familyAdmin) return;
+      const value = input.dataset.type === 'checkbox' ? input.checked : String(input.value).slice(0, 200);
+      window.familyAdmin.saveField(input.dataset.athlete, input.dataset.field, value);
     };
 
     window.openFieldBuilderModal = function() { document.getElementById('fieldBuilderModal').classList.remove('hidden'); };
     window.closeFieldBuilderModal = function() { document.getElementById('fieldBuilderModal').classList.add('hidden'); };
 
-    window.handleAddDynamicField = function(event) {
+    window.handleAddDynamicField = async function(event) {
       event.preventDefault();
       const nameIT = document.getElementById('fieldNameIT').value.trim();
       const nameDE = document.getElementById('fieldNameDE').value.trim();
@@ -1150,145 +915,35 @@
         alert(translate('field_name_required'));
         return;
       }
+      if (!window.familyAdmin) return;
 
-      const exists = dynamicFields.some(f => f.nameIT.toLowerCase() === nameIT.toLowerCase());
-      if (exists) {
+      const saved = await window.familyAdmin.addField({ nome_it: nameIT, nome_de: nameDE, tipo: type === 'email' ? 'text' : type });
+      if (!saved) {
         alert(translate('field_already_exists'));
         return;
       }
-
-      const key = nameIT.toLowerCase().replace(/[^a-z0-9]/g, '_');
-
-      dynamicFields.push({ key, nameIT, nameDE, type });
-      
-      if (typeof saveDynamicFieldsConfig === 'function') {
-        saveDynamicFieldsConfig();
-      }
-
-      renderDynamicFields();
       closeFieldBuilderModal();
-      
       const form = document.getElementById('fieldBuilderModal').querySelector('form');
       if (form) form.reset();
     };
-
-    // ---- GESTIONE CAMPI & PALESTRE (API) ----
-    async function loadFacilities() {
-      try {
-        const response = await fetch(FACILITIES_API_URL, {
-          headers: { 'x-tenant-id': TENANT_ID }
-        });
-        if (response.ok) {
-          facilities = await response.json();
-        } else {
-          facilities = [];
-        }
-        renderFacilitiesTable();
-      } catch (error) {
-        console.error('Errore caricamento strutture:', error);
-        facilities = [];
-        renderFacilitiesTable();
-      }
-    }
 
     function generateWhatsAppPreview() {
       const team = document.getElementById('wa-team').value || translate('team_fallback');
       const facility = document.getElementById('wa-facility').value || translate('facility_fallback');
       const time = document.getElementById('wa-time').value || translate('time_fallback');
 
-      const message = `⚽ *SPG Obervinschgau - ${translate('whatsapp_assignment')}* ⚽\n\n` +
+      const association = new URL(location.href).searchParams.get('associazione') || 'Athledo';
+      const message = `🏅 *${association} - ${translate('whatsapp_assignment')}* 🏅\n\n` +
                       `👤 *${translate('team_label')}:* ${team}\n` +
                       `🏟️ *${translate('facility_label')}:* ${facility}\n` +
                       `🕒 *${translate('schedule_time')}:* ${time}\n\n` +
                       `${translate('training_reminder')} 💪`;
 
-      const encodedMessage = encodeURIComponent(message);
-      
-      let previewBox = document.getElementById('whatsapp-output');
-      if (!previewBox) {
-        previewBox = document.createElement('div');
-        previewBox.id = 'whatsapp-output';
-        previewBox.className = 'mt-4 p-4 bg-gray-50 rounded-md border';
-        document.getElementById('wa-container')?.appendChild(previewBox);
-      }
-
-      previewBox.innerHTML = `
-        <h4 class="font-bold text-gray-800 mb-2">${translate('whatsapp_preview')}</h4>
-        <p class="bg-white p-3 rounded border text-sm whitespace-pre-line mb-3">${message}</p>
-        <a href="https://wa.me/?text=${encodedMessage}" target="_blank" class="bg-green-500 text-white px-4 py-2 rounded text-sm inline-block font-bold hover:bg-green-600">
-          ${translate('whatsapp_send')}
-        </a>
-      `;
+      window.AthledoWhatsAppPreview.show({
+        container: document.getElementById('wa-container'),
+        message, title: translate('whatsapp_preview'), send: translate('whatsapp_send')
+      });
     }
-
-    window.handleFacilitySubmit = async function(event) {
-      event.preventDefault();
-      const id = document.getElementById('facility-id').value;
-      const endpoint = id ? `${FACILITIES_API_URL}/${id}` : FACILITIES_API_URL;
-      const method = id ? 'PUT' : 'POST';
-
-      const data = {
-        name: document.getElementById('facility-name').value,
-        type: document.getElementById('facility-type').value,
-        schedule: document.getElementById('facility-schedule').value
-      };
-
-      try {
-        const response = await fetch(endpoint, {
-          method: method,
-          headers: { 'Content-Type': 'application/json', 'x-tenant-id': TENANT_ID },
-          body: JSON.stringify(data)
-        });
-
-        if (response.ok) {
-          resetFacilityForm();
-          loadFacilities();
-        } else {
-          alert(translate('save_facility_error'));
-        }
-      } catch (error) {
-        console.error('Errore di rete:', error);
-      }
-    };
-
-    window.resetFacilityForm = function() {
-      document.getElementById('facility-form').reset();
-      document.getElementById('facility-id').value = '';
-      document.getElementById('facility-form-title').textContent = translate('facility_add');
-      document.getElementById('facility-submit-btn').textContent = translate('save');
-      document.getElementById('facility-cancel-btn').classList.add('hidden');
-    };
-
-    window.editFacility = function(id) {
-      const fac = facilities.find(f => f.id == id);
-      if (!fac) return;
-      document.getElementById('facility-id').value = fac.id;
-      document.getElementById('facility-name').value = fac.name || '';
-      document.getElementById('facility-type').value = fac.type || 'summer';
-      document.getElementById('facility-schedule').value = fac.schedule || '';
-
-      document.getElementById('facility-form-title').textContent = translate('facility_edit');
-      document.getElementById('facility-submit-btn').textContent = translate('update');
-      document.getElementById('facility-cancel-btn').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.deleteFacility = async function(id) {
-      if (!confirm(translate('delete_facility_confirm'))) return;
-      try {
-        const response = await fetch(`${FACILITIES_API_URL}/${id}`, {
-          method: 'DELETE',
-          headers: { 'x-tenant-id': TENANT_ID }
-        });
-        if (response.ok) {
-          loadFacilities();
-        } else {
-          alert(translate('delete_facility_error'));
-        }
-      } catch (error) {
-        console.error('Errore di rete:', error);
-      }
-    };
 
     // ---- GESTIONE PULMINI (API) ----
     async function loadBuses() {
@@ -1468,6 +1123,9 @@
         supabaseClient.auth.onAuthStateChange(event => {
           if (event === 'SIGNED_OUT') {
             accessGeneration++;
+            window.weeklyPlan?.clear();
+            window.facilitiesManager?.clear();
+            window.AthledoWhatsAppPreview?.clear();
             document.getElementById('certificates-frame').src = 'about:blank';
             document.getElementById('app-content').classList.add('hidden');
             document.getElementById('login-container').classList.remove('hidden');
@@ -1485,6 +1143,9 @@
     });
    
   </script>
+  <script src="piano-settimanale.js"></script>
+  <script src="strutture.js"></script>
+  <script src="whatsapp-preview.js"></script>
   <script src="gestione.js"></script>
   <script src="pagamenti.js"></script>
    <script src="athledo-plus.js"></script>

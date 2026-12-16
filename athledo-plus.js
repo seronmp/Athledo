@@ -1,8 +1,8 @@
-/* Athledo Plus: nuovo layout + Home, Appuntamenti/RSVP, Bacheca (IT/DE) + Footer.
-   Includere dopo lo script principale della dashboard.
-   I dati dei nuovi moduli sono demo in memoria. */
+/* Athledo Plus: nuovo layout + Home, Appuntamenti/RSVP, Bacheca (IT/DE) + Footer + Google Drive.
+   Includere dopo lo script principale della dashboard. */
 (() => {
   document.body.classList.add('athledo-plus');
+
   const font = document.createElement('link');
   font.rel = 'stylesheet';
   font.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap';
@@ -14,9 +14,11 @@
   body.athledo-plus{font-family:Manrope,system-ui,sans-serif!important;background:radial-gradient(ellipse at 15% 0%,#302048 0%,transparent 38rem),var(--ap-paper)!important;color:var(--ap-ink)}
   .pitch-watermark{display:none}
   #app-content>header{background:rgba(26,17,40,.96)!important;color:var(--ap-ink)!important;box-shadow:none!important;border-bottom:1px solid var(--ap-line);backdrop-filter:blur(10px)}
-  #app-content header nav button{background:transparent!important;color:var(--ap-muted)!important;border-radius:999px;padding:.5rem .9rem;white-space:nowrap}
-  #app-content header nav button:hover{background:var(--ap-raised)!important;color:var(--ap-ink)!important}
-  #app-content header nav button[aria-current=page]{background:var(--ap-purple)!important;color:#fff!important}
+  #app-content header nav.dashboard-nav{gap:.4rem;overflow-x:auto;overflow-y:hidden;padding:.35rem 0 .5rem;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;scroll-behavior:smooth}
+  #app-content header nav.dashboard-nav::-webkit-scrollbar{display:none}
+  #app-content header nav.dashboard-nav button{flex:0 0 auto;min-height:2.75rem;padding:.65rem 1rem;border:1px solid rgba(233,213,255,.16);background:transparent!important;color:var(--ap-muted)!important;border-radius:999px;font-size:.95rem;font-weight:700;line-height:1.25;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+  #app-content header nav.dashboard-nav button:hover{background:var(--ap-raised)!important;border-color:rgba(233,213,255,.32);color:var(--ap-ink)!important}
+  #app-content header nav.dashboard-nav button.bg-emerald-800,#app-content header nav.dashboard-nav button[aria-current=page]{background:var(--ap-purple)!important;border-color:var(--ap-purple);color:#fff!important}
   #tenant-label,#manage-fields{background:var(--ap-raised)!important;color:var(--ap-ink)!important;border-color:var(--ap-line)!important}
   #lang-it,#lang-de{background:var(--ap-raised)!important;color:var(--ap-ink)!important}
   #app-content header button.bg-white{background:var(--ap-accent)!important;color:#21112f!important}
@@ -33,46 +35,111 @@
   main .rounded-xl{border-radius:20px;box-shadow:none}
   main button.bg-emerald-600,#login-container button[type=submit],#checkoutModal button[type=submit],#fieldBuilderModal button[type=submit]{background:var(--ap-purple)!important;color:#fff!important;border-radius:999px;box-shadow:none}
   #login-container{border-radius:24px;padding:2rem}
-  .ap-hero{background:linear-gradient(125deg,#2c1a42,#4d2b70);border:1px solid var(--ap-line);color:#fff;border-radius:28px;padding:clamp(1.5rem,5vw,3.5rem)}
-  .ap-hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;max-width:15ch}
-  .ap-stats{display:flex;flex-wrap:wrap;gap:2.5rem;margin-top:2rem}
-  .ap-stats b{display:block;font-size:2rem;color:var(--ap-accent)}
+  .ap-home{display:grid;gap:clamp(1.5rem,3vw,2.5rem)}
+  .ap-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,.7fr);gap:2rem;align-items:end;overflow:hidden;background:radial-gradient(circle at 85% 15%,rgba(216,180,254,.18),transparent 40%),linear-gradient(125deg,#241631,#4d2b70);border:1px solid var(--ap-line);color:#fff;border-radius:28px;padding:clamp(1.5rem,5vw,3.5rem)}
+  .ap-eyebrow{display:block;color:#e9d5ff;font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+  .ap-hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;max-width:15ch;margin-top:1rem}
+  .ap-hero-copy{color:#e8ddf5;max-width:48ch;line-height:1.65;margin-top:1rem}
+  .ap-hero-action{margin-top:1.5rem;min-height:44px}
+  .ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;padding:1rem;border:1px solid rgba(233,213,255,.2);border-radius:18px;background:rgba(16,11,27,.3)}
+  .ap-stats b{display:block;font-size:clamp(1.4rem,3vw,2rem);line-height:1.1;color:var(--ap-accent)}
+  .ap-stats span{display:block;margin-top:.35rem;color:#e8ddf5;font-size:.75rem;line-height:1.35}
+  .ap-home-heading{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+  .ap-home-heading h2{font-size:clamp(1.25rem,2vw,1.55rem);font-weight:800}
+  .ap-home-heading p{color:var(--ap-muted);font-size:.875rem}
+  .ap-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+  .ap-action{display:flex;flex-direction:column;align-items:flex-start;gap:.7rem;min-height:160px;padding:1.25rem;text-align:left;background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:20px;color:var(--ap-ink);cursor:pointer;transition:border-color .15s,background .15s}
+  .ap-action:hover{border-color:var(--ap-accent);background:var(--ap-raised)}
+  .ap-action-top{display:flex;width:100%;justify-content:space-between;align-items:center;color:var(--ap-accent);font-size:.75rem;font-weight:800;letter-spacing:.08em}
+  .ap-action-title{font-size:1rem;font-weight:800}
+  .ap-action-description{color:var(--ap-muted);font-size:.875rem;line-height:1.5}
+  .ap-home-demo{color:var(--ap-muted);font-size:.8rem;line-height:1.5}
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
   .ap-card{background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:20px;padding:1.25rem;text-align:left}
   .ap-card h3{font-weight:800}
   .ap-card input,.ap-card textarea{width:100%;border:1px solid var(--ap-line);border-radius:12px;padding:.6rem;margin-top:.5rem}
-  .ap-btn{border:1px solid var(--ap-line);border-radius:999px;padding:.4rem .9rem;margin:.5rem .4rem 0 0;font-weight:600;font-size:.8rem;display:inline-block}
+  .ap-btn{border:1px solid var(--ap-line);border-radius:999px;padding:.4rem .9rem;margin:.5rem .4rem 0 0;font-weight:600;font-size:.8rem;display:inline-block;cursor:pointer}
   .ap-btn.on{background:var(--ap-accent);border-color:var(--ap-accent);color:#21112f}
   .ap-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ap-line);margin-top:.5rem;padding-top:.4rem}
-  :focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}`;
+  :focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
+  @media(max-width:700px){.ap-hero{grid-template-columns:1fr}.ap-actions{grid-template-columns:1fr}.ap-action{min-height:0}}
+  @media(prefers-reduced-motion:reduce){.ap-action{transition:none}}`;
   document.head.append(css);
 
-  const getLang = () => currentLang;
-  const tFn = translate;
+  const getLang = () => (typeof currentLang === 'string' ? currentLang : 'it');
+  const tFn = typeof translate === 'function' ? translate : (k) => k;
 
-  Object.assign(i18n.it, {
+  // i18n della dashboard e' un const lessicale: va riusato, non sostituito da window.i18n.
+  const dict = typeof i18n !== 'undefined' ? i18n : (window.i18n = window.i18n || { it: {}, de: {} });
+  dict.it = dict.it || {};
+  dict.de = dict.de || {};
+
+  Object.assign(dict.it, {
     ap_home: 'Home', ap_events: 'Appuntamenti', ap_board: 'Bacheca',
-    ap_claim: 'Tutta la società, in un unico posto.', ap_next: 'Prossimi appuntamenti',
+    ap_claim: 'Tutta la società, in un unico posto.', ap_next: 'Appuntamenti in evidenza',
+    ap_workspace: 'Il tuo spazio società',
+    ap_intro: 'Organizza la giornata della società e raggiungi rapidamente le attività più importanti.',
+    ap_open_events: 'Apri appuntamenti', ap_quick_actions: 'Accesso rapido',
+    ap_quick_hint: 'Le attività principali, a portata di mano.',
+    ap_events_description: 'Consulta appuntamenti e presenze.',
+    ap_board_description: 'Leggi e prepara le comunicazioni.',
+    ap_certificates: 'Certificati medici',
+    ap_certificates_description: 'Apri l’archivio riservato della società.',
+    ap_demo_summary: 'Riepilogo dimostrativo: appuntamenti e comunicazioni sono dati di esempio, conservati solo in questo browser.',
     ap_new_event: 'Nuovo appuntamento', ap_new_post: 'Nuova comunicazione',
     ap_title: 'Titolo', ap_place: 'Luogo', ap_text: 'Messaggio', ap_add: 'Pubblica',
     ap_yes: 'Presente', ap_no: 'Assente', ap_share: 'Condividi su WhatsApp'
   });
-  Object.assign(i18n.de, {
+  Object.assign(dict.de, {
     ap_home: 'Start', ap_events: 'Termine', ap_board: 'Pinnwand',
-    ap_claim: 'Der ganze Verein an einem Ort.', ap_next: 'Nächste Termine',
+    ap_claim: 'Der ganze Verein an einem Ort.', ap_next: 'Termine im Überblick',
+    ap_workspace: 'Dein Vereinsbereich',
+    ap_intro: 'Organisiere den Vereinsalltag und erreiche die wichtigsten Aufgaben auf einen Blick.',
+    ap_open_events: 'Termine öffnen', ap_quick_actions: 'Schnellzugriff',
+    ap_quick_hint: 'Die wichtigsten Aufgaben direkt zur Hand.',
+    ap_events_description: 'Termine und Anwesenheiten ansehen.',
+    ap_board_description: 'Mitteilungen lesen und vorbereiten.',
+    ap_certificates: 'Ärztliche Atteste',
+    ap_certificates_description: 'Das geschützte Vereinsarchiv öffnen.',
+    ap_demo_summary: 'Demo-Übersicht: Termine und Mitteilungen sind Beispieldaten und werden nur in diesem Browser gespeichert.',
     ap_new_event: 'Neuer Termin', ap_new_post: 'Neue Mitteilung',
     ap_title: 'Titel', ap_place: 'Ort', ap_text: 'Nachricht', ap_add: 'Veröffentlichen',
     ap_yes: 'Dabei', ap_no: 'Abwesend', ap_share: 'Über WhatsApp teilen'
   });
 
-  const players = ['Jonas Kofler', 'Lukas Hofer', 'Matthias Peer'];
-  const events = [
+  const STORAGE_KEYS = {
+    events: 'athledo_plus_events_v1',
+    posts: 'athledo_plus_posts_v1'
+  };
+
+  const defaultEvents = [
     { title: 'Training U17', date: '2026-12-15T18:00', place: 'Gemeindesporthalle', rsvp: {} },
     { title: 'ASV Mals – FC Obermais', date: '2026-12-19T15:00', place: 'Sportplatz Mals', rsvp: {} }
   ];
-  const posts = [
+  const defaultPosts = [
     { title: 'Ärztliche Atteste / Certificati medici', text: 'Bitte rechtzeitig erneuern. / Rinnovare in tempo.' }
   ];
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignora errori di quota storage
+    }
+  }
+
+  const players = ['Jonas K.', 'Lukas M.', 'Matthias P.'];
+  const events = loadJson(STORAGE_KEYS.events, defaultEvents);
+  const posts = loadJson(STORAGE_KEYS.posts, defaultPosts);
 
   const h = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -84,10 +151,14 @@
     el.dataset.i18n = key;
     return el;
   };
-  const when = d => new Date(d).toLocaleString(getLang() === 'de' ? 'de-DE' : 'it-IT', {
-    weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-  });
-  const share = text => T('a', 'ap_share', {
+  const when = (d) => {
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return d;
+    return dt.toLocaleString(getLang() === 'de' ? 'de-DE' : 'it-IT', {
+      weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+  };
+  const share = (text) => T('a', 'ap_share', {
     className: 'ap-btn',
     target: '_blank',
     rel: 'noopener',
@@ -100,12 +171,12 @@
   const sections = {};
 
   if (main && nav) {
-    mine.forEach(name => {
+    mine.forEach((name) => {
       sections[name] = h('div', { id: 'section-' + name, className: 'hidden space-y-6' });
       main.append(sections[name]);
     });
 
-    nav.prepend(...mine.map(name => {
+    nav.prepend(...mine.map((name) => {
       const b = T('button', 'ap_' + name, { id: 'tab-' + name, type: 'button', className: 'text-xs font-semibold' });
       b.onclick = () => switchTab(name);
       return b;
@@ -119,13 +190,18 @@
     );
     if (!withRsvp) return card;
 
-    players.forEach(p => {
-      const buttons = ['yes', 'no'].map(v => {
+    ev.rsvp = ev.rsvp || {};
+    players.forEach((p) => {
+      const buttons = ['yes', 'no'].map((v) => {
         const b = T('button', 'ap_' + v, {
           type: 'button',
           className: 'ap-btn' + (ev.rsvp[p] === v ? ' on' : '')
         });
-        b.onclick = () => { ev.rsvp[p] = v; render(); };
+        b.onclick = () => {
+          ev.rsvp[p] = v;
+          saveJson(STORAGE_KEYS.events, events);
+          render();
+        };
         return b;
       });
       card.append(h('div', { className: 'ap-row' }, h('span', { className: 'text-sm' }, p), h('span', {}, ...buttons)));
@@ -146,9 +222,9 @@
       return el;
     });
     const f = h('form', { className: 'ap-card' }, T('h3', heading), ...inputs, T('button', 'ap_add', { className: 'ap-btn on' }));
-    f.onsubmit = e => {
+    f.onsubmit = (e) => {
       e.preventDefault();
-      onSave(inputs.map(i => i.value));
+      onSave(inputs.map((i) => i.value));
       f.reset();
       render();
     };
@@ -162,27 +238,65 @@
   };
   const stats = h('div', { className: 'ap-stats' });
 
+  const action = (number, title, description, tab) => {
+    const arrow = h('span', {}, '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    const button = h('button', { type: 'button', className: 'ap-action' },
+      h('span', { className: 'ap-action-top' }, h('span', {}, number), arrow),
+      T('span', title, { className: 'ap-action-title' }),
+      T('span', description, { className: 'ap-action-description' })
+    );
+    button.dataset.action = tab;
+    button.onclick = () => window.switchTab(tab);
+    return button;
+  };
+
   if (sections.home && sections.events && sections.board) {
+    sections.home.className = 'hidden ap-home';
+    const eventsButton = T('button', 'ap_open_events', { type: 'button', className: 'ap-btn on ap-hero-action' });
+    eventsButton.onclick = () => window.switchTab('events');
     sections.home.append(
-      h('div', { className: 'ap-hero' }, T('h1', 'ap_claim'), stats),
-      T('h2', 'ap_next', { className: 'text-xl font-extrabold' }),
-      lists.home
+      h('div', { className: 'ap-hero' },
+        h('div', {}, T('span', 'ap_workspace', { className: 'ap-eyebrow' }),
+          T('h1', 'ap_claim'), T('p', 'ap_intro', { className: 'ap-hero-copy' }), eventsButton),
+        stats
+      ),
+      T('p', 'ap_demo_summary', { className: 'ap-home-demo' }),
+      h('section', {},
+        h('div', { className: 'ap-home-heading' },
+          T('h2', 'ap_quick_actions'), T('p', 'ap_quick_hint')),
+        h('div', { className: 'ap-actions' },
+          action('01', 'ap_events', 'ap_events_description', 'events'),
+          action('02', 'ap_board', 'ap_board_description', 'board'),
+          action('03', 'ap_certificates', 'ap_certificates_description', 'certificates'))
+      ),
+      h('section', {}, h('div', { className: 'ap-home-heading' }, T('h2', 'ap_next')), lists.home)
     );
     sections.events.append(
       form('ap_new_event', [['ap_title', 'text'], ['', 'datetime-local'], ['ap_place', 'text']],
-        ([title, date, place]) => events.push({ title, date, place, rsvp: {} })),
+        ([title, date, place]) => {
+          events.push({ title, date, place, rsvp: {} });
+          saveJson(STORAGE_KEYS.events, events);
+        }),
       lists.events
     );
     sections.board.append(
       form('ap_new_post', [['ap_title', 'text'], ['ap_text', 'textarea']],
-        ([title, text]) => posts.unshift({ title, text })),
+        ([title, text]) => {
+          posts.unshift({ title, text });
+          saveJson(STORAGE_KEYS.posts, posts);
+        }),
       lists.board
     );
   }
 
   function render() {
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = tFn(el.dataset.i18nPlaceholder);
+    });
+
     const athletesRef = Array.isArray(window.athletes) ? window.athletes : (typeof athletes !== 'undefined' ? athletes : players);
-    const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
     stats.replaceChildren(...[
       [athletesRef.length, 'total_athletes'],
@@ -190,9 +304,9 @@
       [posts.length, 'ap_board']
     ].map(([n, key]) => h('div', {}, h('b', {}, String(n)), T('span', key))));
 
-    lists.home.replaceChildren(...sorted.slice(0, 3).map(e => eventCard(e, false)));
-    lists.events.replaceChildren(...sorted.map(e => eventCard(e, true)));
-    lists.board.replaceChildren(...posts.map(p => h('div', { className: 'ap-card' },
+    lists.home.replaceChildren(...sorted.slice(0, 3).map((e) => eventCard(e, false)));
+    lists.events.replaceChildren(...sorted.map((e) => eventCard(e, true)));
+    lists.board.replaceChildren(...posts.map((p) => h('div', { className: 'ap-card' },
       h('h3', {}, p.title),
       h('p', { className: 'text-sm' }, p.text),
       share(`${p.title}\n${p.text}`)
@@ -200,10 +314,10 @@
   }
 
   const baseSwitch = typeof window.switchTab === 'function' ? window.switchTab : () => {};
-  window.switchTab = tab => {
-    mine.forEach(n => sections[n]?.classList.add('hidden'));
+  window.switchTab = (tab) => {
+    mine.forEach((n) => sections[n]?.classList.add('hidden'));
     if (mine.includes(tab)) {
-      ['certificates', 'athletes', 'facilities', 'fleet', 'treasury'].forEach(n => {
+      ['certificates', 'manage', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury'].forEach((n) => {
         document.getElementById('section-' + n)?.classList.add('hidden');
       });
       sections[tab]?.classList.remove('hidden');
@@ -213,12 +327,12 @@
     } else {
       baseSwitch(tab);
     }
-    nav?.querySelectorAll('button').forEach(b => b.toggleAttribute('aria-current', false));
+    nav?.querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', false));
     document.getElementById('tab-' + tab)?.setAttribute('aria-current', 'page');
   };
 
   const baseLang = typeof window.setLanguage === 'function' ? window.setLanguage : () => {};
-  window.setLanguage = lang => {
+  window.setLanguage = (lang) => {
     baseLang(lang);
     render();
   };
@@ -254,9 +368,63 @@
   }
 
   const precedente = typeof window.setLanguage === 'function' ? window.setLanguage : () => {};
-  window.setLanguage = lingua => {
+  window.setLanguage = (lingua) => {
     precedente(lingua);
     disegna();
   };
   disegna();
+})();
+
+(() => {
+  const ENDPOINT = 'https://qnwtpqwlovdwtjbuqppu.supabase.co/functions/v1/google-drive';
+  const DEFAULT_TENANT_KEY = 'athledo-default';
+  const isText = (value) => typeof value === 'string' && value.trim() !== '';
+
+  // Il default segue il link dell'associazione aperto (?associazione=...), che e' la chiave verificata dal server.
+  const resolveTenant = (tenantKey) => {
+    if (tenantKey !== DEFAULT_TENANT_KEY) return tenantKey;
+    return new URL(location.href).searchParams.get('associazione') || tenantKey;
+  };
+
+  async function callDrive(body, fallbackMessage) {
+    const client = typeof supabaseClient !== 'undefined' ? supabaseClient : window.supabaseClient;
+    const { data: sessionData } = client ? await client.auth.getSession() : { data: null };
+    const token = sessionData?.session?.access_token;
+    if (!token) throw new Error('Anmeldung erforderlich / Accesso richiesto');
+
+    const response = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `${fallbackMessage} (HTTP ${response.status})`);
+    return data;
+  }
+
+  async function createAthledoDriveFolder(
+    folderName,
+    { tenantKey = DEFAULT_TENANT_KEY, parentFolderId = null, saveAs = null } = {}
+  ) {
+    const body = { action: 'create-folder', tenant_key: resolveTenant(tenantKey), folderName };
+    if (isText(parentFolderId)) body.parentFolderId = parentFolderId.trim();
+    if (isText(saveAs)) body.saveAs = saveAs; // "receipts" | "certificates"
+    return (await callDrive(body, 'Errore durante la creazione della cartella su Google Drive')).folder;
+  }
+
+  async function uploadAthledoPdfToDrive({
+    fileName,
+    base64Pdf,
+    folderId = null,
+    folderType = null, // "receipts" | "certificates": senza folderId la cartella viene letta dal DB
+    tenantKey = DEFAULT_TENANT_KEY
+  }) {
+    const body = { action: 'upload-pdf', tenant_key: resolveTenant(tenantKey), fileName, base64Pdf };
+    if (isText(folderId)) body.folderId = folderId.trim();
+    if (isText(folderType)) body.folderType = folderType;
+    return (await callDrive(body, 'Errore durante il caricamento del PDF su Google Drive')).file;
+  }
+
+  window.createAthledoDriveFolder = createAthledoDriveFolder;
+  window.uploadAthledoPdfToDrive = uploadAthledoPdfToDrive;
 })();

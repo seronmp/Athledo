@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-test('Plus layout initializes, navigates and switches languages', () => {
+test('Plus layout initializes, navigates and switches languages', async () => {
   const elements = new Map();
   class Element {
     constructor(tag = 'div') {
@@ -15,8 +15,8 @@ test('Plus layout initializes, navigates and switches languages', () => {
       this.style = {};
       this.value = '';
       this.classList = {
-        add: name => this.updateClass(name, true),
-        remove: name => this.updateClass(name, false),
+        add: (...names) => names.forEach(name => this.updateClass(name, true)),
+        remove: (...names) => names.forEach(name => this.updateClass(name, false)),
         toggle: (name, force) => this.updateClass(name, force ?? !this.classList.contains(name)),
         contains: name => this.className.split(/\s+/).includes(name)
       };
@@ -70,11 +70,13 @@ test('Plus layout initializes, navigates and switches languages', () => {
     },
     location: { href: 'https://example.test/index-plus.html' },
     URL,
-    console,
+    console: { error() {} },
     alert() {},
     addEventListener() {}
   };
   context.window = context;
+  const paymentClient = {};
+  context.supabase = { createClient: () => paymentClient };
   vm.createContext(context);
   const html = fs.readFileSync('index-plus.html', 'utf8');
   const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
@@ -87,6 +89,11 @@ test('Plus layout initializes, navigates and switches languages', () => {
   assert.equal(element('tab-home').children[0], 'Start');
   assert.equal(element('tab-home').attributes['aria-current'], 'page');
   assert.ok(context.document.head.children.some(el => el.tagName === 'style' && el.textContent.includes('.ap-hero')));
+  const actions = element('section-home').querySelectorAll('button').filter(button => button.dataset.action);
+  assert.deepEqual(actions.map(button => button.dataset.action), ['events', 'board', 'certificates']);
+  actions[1].onclick();
+  assert.equal(element('section-board').classList.contains('hidden'), false);
+  context.switchTab('home');
 
   context.switchTab('events');
   assert.equal(element('section-events').classList.contains('hidden'), false);
@@ -94,7 +101,80 @@ test('Plus layout initializes, navigates and switches languages', () => {
   context.setLanguage('it');
   assert.equal(element('tab-events').textContent, 'Appuntamenti');
   assert.equal(element('section-events').children[0].children[1].attributes.placeholder, 'Titolo');
+  assert.equal(actions[2].children[1].textContent, 'Certificati medici');
+  actions[2].onclick();
+  assert.equal(element('section-certificates').classList.contains('hidden'), false);
   context.switchTab('certificates');
   assert.equal(element('section-events').classList.contains('hidden'), true);
   assert.equal(element('section-certificates').classList.contains('hidden'), false);
+  context.switchTab('payment-links');
+  assert.equal(element('section-payment-links').classList.contains('hidden'), false);
+  context.switchTab('home');
+  assert.equal(element('section-payment-links').classList.contains('hidden'), true);
+});
+
+test('both dashboards use the persistent payment module for treasury instead of demo actions', () => {
+  for (const file of ['index.html', 'index-plus.html']) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.match(html, /id="section-treasury" class="hidden space-y-6"><\/div>/);
+    assert.match(html, /AthledoPagamenti\.mount\(document\.getElementById\('section-treasury'\)/);
+    assert.doesNotMatch(html, /onclick="markAsPaid\(this\)"/);
+    assert.doesNotMatch(html, /ap_treasury_demo/);
+  }
+});
+
+test('Plus dashboard checks the authenticated association administrator', async () => {
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) {
+      const classes = new Set(id === 'app-content' ? ['hidden'] : []);
+      elements.set(id, {
+        value: '', textContent: '', src: '', href: '',
+        classList: {
+          add: value => classes.add(value),
+          remove: value => classes.delete(value),
+          contains: value => classes.has(value)
+        }
+      });
+    }
+    return elements.get(id);
+  }
+  let allowed = false;
+  const paymentMounts = [];
+  const client = {
+    auth: { getSession: async () => ({ data: { session: {} }, error: null }) },
+    rpc: () => ({ range: async () => ({ error: allowed ? null : new Error('denied') }) })
+  };
+  const context = {
+    window: {
+      supabase: { createClient: () => client },
+      AthledoStripeLinks: { mount: () => ({ clear() {} }) },
+      AthledoPagamenti: {
+        mount: (container, options) => {
+          paymentMounts.push({ container, options });
+          return { reload() {} };
+        }
+      },
+      addEventListener() {}
+    },
+    document: { getElementById: element },
+    location: { href: 'https://example.test/index-plus.html?associazione=club' },
+    URL,
+    console: { error() {} }
+  };
+  vm.createContext(context);
+  const html = fs.readFileSync('index-plus.html', 'utf8');
+  const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).find(Boolean);
+  vm.runInContext(script, context);
+
+  assert.equal(await vm.runInContext('checkAccess()', context), false);
+  assert.equal(element('app-content').classList.contains('hidden'), true);
+  assert.ok(element('login-message').textContent);
+  allowed = true;
+  assert.equal(await vm.runInContext('checkAccess()', context), true);
+  assert.equal(element('app-content').classList.contains('hidden'), false);
+  assert.equal(paymentMounts.length, 1);
+  assert.equal(paymentMounts[0].container, element('section-treasury'));
+  assert.equal(paymentMounts[0].options.code, 'club');
 });

@@ -36,6 +36,9 @@ create table if not exists archivio_associazioni.certificati (
 create index if not exists certificati_associazione_scadenza_idx
   on archivio_associazioni.certificati (associazione_id, scadenza, id);
 
+alter table archivio_associazioni.certificati
+  add column if not exists drive_file_id text;
+
 revoke all on all tables in schema archivio_associazioni
 from public, anon, authenticated;
 
@@ -88,7 +91,9 @@ begin
 end;
 $$;
 
-create or replace function public.elenco_certificati_associazione(
+drop function if exists public.elenco_certificati_associazione(text);
+
+create function public.elenco_certificati_associazione(
   p_codice text
 ) returns table (
   id bigint,
@@ -96,7 +101,8 @@ create or replace function public.elenco_certificati_associazione(
   genitore text,
   email text,
   scadenza date,
-  creato_il timestamptz
+  creato_il timestamptz,
+  su_drive boolean
 )
 language plpgsql
 security definer
@@ -114,7 +120,8 @@ begin
   end if;
 
   return query
-    select c.id, c.atleta, c.genitore, c.email, c.scadenza, c.creato_il
+    select c.id, c.atleta, c.genitore, c.email, c.scadenza, c.creato_il,
+      c.drive_file_id is not null
     from archivio_associazioni.certificati c
     join archivio_associazioni.associazioni a on a.id = c.associazione_id
     where a.codice = p_codice

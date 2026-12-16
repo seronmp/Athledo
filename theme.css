@@ -6,23 +6,6 @@ body.bg-slate-50 {
     linear-gradient(140deg, #f3faf5 0%, #f8fbf8 50%, #eaf5ed 100%);
 }
 
-.pitch-watermark {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.pitch-watermark svg {
-  position: absolute;
-  top: 4rem;
-  right: -7rem;
-  width: min(82vw, 980px);
-  min-width: 560px;
-  opacity: 0.12;
-}
-
 #login-container,
 #app-content,
 body > main {
@@ -69,6 +52,47 @@ body > main.bg-white,
   box-shadow: 0 8px 24px rgba(6, 78, 59, 0.16);
 }
 
+#app-content header nav.dashboard-nav {
+  gap: 0.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0 0.5rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+}
+
+#app-content header nav.dashboard-nav::-webkit-scrollbar {
+  display: none;
+}
+
+#app-content header nav.dashboard-nav button {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+#app-content header nav.dashboard-nav button:not(.bg-emerald-800):not([aria-current="page"]) {
+  border-color: rgba(209, 250, 229, 0.2);
+}
+
+#app-content header nav.dashboard-nav button:not(.bg-emerald-800):not([aria-current="page"]):hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+#app-content header nav.dashboard-nav button[aria-current="page"] {
+  border-color: #d1fae5;
+}
+
 #archive-header {
   padding: 1.5rem;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -101,12 +125,6 @@ textarea:focus {
 }
 
 @media (max-width: 640px) {
-  .pitch-watermark svg {
-    top: 7rem;
-    right: -15rem;
-    opacity: 0.08;
-  }
-
   #archive-header {
     padding: 1.25rem;
   }
@@ -119,4 +137,73 @@ textarea:focus {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Plus-Design fuer Attest-Seiten (?tema=plus) */
+body.theme-plus {
+  font-family: Manrope, system-ui, sans-serif;
+  background: radial-gradient(ellipse at 15% 0%, #302048 0%, transparent 38rem), #100b1b;
+  color: #f4efff;
+}
+
+body.theme-plus * {
+  border-color: #514065;
+}
+
+body.theme-plus #login,
+body.theme-plus #archive,
+body.theme-plus > main.bg-white {
+  border-radius: 20px;
+  background-color: #21172f;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+body.theme-plus .text-slate-800,
+body.theme-plus .text-slate-600 {
+  color: #c4b8d8;
+}
+
+body.theme-plus .text-emerald-700 {
+  color: #d8b4fe;
+}
+
+body.theme-plus .text-rose-700 {
+  color: #fda4af;
+}
+
+body.theme-plus input:not([type="checkbox"]):not([type="file"]) {
+  background: #171020;
+  color: #f4efff;
+  border-color: #514065;
+  color-scheme: dark;
+}
+
+body.theme-plus input::placeholder {
+  color: #aa9bbd;
+}
+
+body.theme-plus input:focus {
+  border-color: #d8b4fe;
+  box-shadow: 0 0 0 3px rgba(216, 180, 254, 0.2);
+}
+
+body.theme-plus #login-button,
+body.theme-plus #submit {
+  background: #6941a5;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #fff;
+}
+
+body.theme-plus #login-button:hover,
+body.theme-plus #submit:hover {
+  background: #7a50bd;
+  box-shadow: none;
+}
+
+body.theme-plus #archive-header {
+  border-color: #514065;
+  background: linear-gradient(125deg, #241631, #4d2b70);
+  box-shadow: none;
 }

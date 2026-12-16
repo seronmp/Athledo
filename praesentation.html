@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Athledo - Präsentation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; background: #0b1f17; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+    /* Feste Bühne 1280x720, wird auf das Fenster skaliert (ideal für Bildschirmaufnahmen). */
+    #stage { width: 1280px; height: 720px; position: relative; overflow: hidden; transform-origin: center; color: #0f2a1d;
+      background: radial-gradient(ellipse at 12% 0%, rgba(34,197,94,.18), transparent 34rem), linear-gradient(140deg, #f3faf5, #f8fbf8 50%, #eaf5ed); }
+    #bar { position: absolute; left: 0; top: 0; height: 6px; width: 0; background: linear-gradient(90deg, #15803d, #22c55e); z-index: 5; }
+    #brand { position: absolute; left: 56px; top: 30px; font-weight: 800; letter-spacing: .04em; color: #047857; font-size: 20px; }
+    #verein { position: absolute; right: 56px; top: 32px; color: #64748b; font-size: 16px; }
+    #scene { position: absolute; inset: 90px 56px 60px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; }
+    #scene.full { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    .kicker { color: #15803d; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: 15px; }
+    h1 { font-size: 46px; line-height: 1.12; margin: 10px 0 22px; color: #064e3b; }
+    #scene.full h1 { font-size: 64px; }
+    ul { list-style: none; padding: 0; display: grid; gap: 14px; }
+    li { font-size: 22px; line-height: 1.35; padding-left: 30px; position: relative; color: #1e3a2c; }
+    li::before { content: ""; position: absolute; left: 0; top: .5em; width: 14px; height: 14px; border-radius: 50%; background: #16a34a; }
+    #scene.full li { padding-left: 0; }
+    #scene.full li::before { display: none; }
+    .card { background: rgba(255,255,255,.94); border: 1px solid #bbd9c2; border-radius: 20px; padding: 22px; box-shadow: 0 18px 55px rgba(20,83,45,.12); font-size: 16px; }
+    .card h3 { font-size: 17px; color: #064e3b; margin-bottom: 12px; }
+    .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e2ece5; margin-bottom: 8px; background: #fff; }
+    .row .grow { flex: 1; }
+    .muted { color: #64748b; font-size: 14px; }
+    .tag { font-size: 13px; padding: 3px 10px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+    .ok { background: #dcfce7; color: #166534; } .warn { background: #fef3c7; color: #92400e; } .bad { background: #fee2e2; color: #991b1b; }
+    .btn { display: inline-block; padding: 10px 18px; border-radius: 10px; color: #fff; font-weight: 700; background: linear-gradient(110deg, #15803d, #16a34a); }
+    .btn.alt { background: #fff; color: #15803d; border: 1px solid #16a34a; }
+    .field { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; background: #fff; margin-bottom: 10px; color: #334155; }
+    .steps { display: grid; gap: 12px; }
+    .step { display: flex; gap: 14px; align-items: center; }
+    .num { width: 36px; height: 36px; border-radius: 50%; background: #16a34a; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .bubble { background: #dcf8c6; border-radius: 14px 14px 2px 14px; padding: 14px 16px; line-height: 1.5; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+    .plan { display: grid; grid-template-columns: 70px repeat(3, 1fr); gap: 6px; font-size: 14px; }
+    .plan div { padding: 8px; border-radius: 8px; background: #f1f7f3; }
+    .plan .h { background: #047857; color: #fff; font-weight: 700; }
+    .plan .t { background: #bbf7d0; }
+    .chip { display: inline-block; font-size: 13px; padding: 4px 10px; border-radius: 8px; background: #ecfdf5; color: #065f46; margin: 0 6px 6px 0; border: 1px solid #a7f3d0; }
+    /* Einblend-Animation: --d bestimmt die Verzögerung je Element. */
+    .in { opacity: 0; transform: translateY(14px); animation: in .55s ease forwards; animation-delay: var(--d, 0s); }
+    @keyframes in { to { opacity: 1; transform: none; } }
+    #ctrl { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.65); padding: 8px 12px; border-radius: 12px; color: #fff; font-size: 14px; z-index: 10; transition: opacity .3s; }
+    #ctrl button { background: #16a34a; border: 0; color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+    #ctrl.hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="stage">
+      <div id="bar"></div>
+      <div id="brand">ATHLEDO</div>
+      <div id="verein"></div>
+      <div id="scene"></div>
+    </div>
+  </div>
+  <div id="ctrl">
+    <button id="prev" type="button">Zurück</button>
+    <button id="play" type="button">Pause</button>
+    <button id="next" type="button">Weiter</button>
+    <span id="count"></span>
+    <span class="muted" style="color:#cbd5e1">Leertaste: Pause · Pfeile: Szene · F: Vollbild · H: Leiste aus</span>
+  </div>
+
+  <script>
+    /* ===== ANPASSEN: Allgemeine Einstellungen ===== */
+    const CONFIG = {
+      verein: 'SPG Obervinschgau',   // Wird oben rechts eingeblendet
+      endlos: true                   // Nach der letzten Szene von vorn beginnen
+    };
+
+    /* ===== ANPASSEN: Szenen =====
+       kicker: kleine Überschrift, titel: Haupttitel, punkte: Stichpunkte (Liste),
+       dauer: Sekunden, vollbild: true = nur Text zentriert, mock: HTML der Beispiel-Oberfläche rechts.
+       Szenen lassen sich löschen, duplizieren oder umsortieren. Alle Daten sind erfunden. */
+    const SZENEN = [
+      {
+        vollbild: true, dauer: 6, kicker: 'Die Plattform für Sportvereine',
+        titel: 'Athledo',
+        punkte: ['Atteste, Familien, Beiträge und Planung an einem Ort', 'Für Vorstand, Trainer und Eltern']
+      },
+      {
+        dauer: 9, kicker: 'Ärztliche Atteste', titel: 'Eltern laden das Attest selbst hoch',
+        punkte: ['Name, Eltern, E-Mail und Ablaufdatum angeben', 'PDF bis 5 MiB, einfach und ohne Konto', 'Der Verein schaltet den Versand frei'],
+        mock: `<div class="card"><h3>Attest einreichen</h3>
+          <div class="field in" style="--d:.4s">Athlet/in: Lena Rossi</div>
+          <div class="field in" style="--d:.9s">Elternteil: Marta Rossi</div>
+          <div class="field in" style="--d:1.4s">E-Mail: marta@example.org</div>
+          <div class="field in" style="--d:1.9s">Ablaufdatum: 31.08.2027</div>
+          <div class="row in" style="--d:2.5s"><span class="grow">attest-lena.pdf</span><span class="muted">1,2 MiB</span></div>
+          <div class="in" style="--d:3.3s"><span class="btn">Absenden</span></div></div>`
+      },
+      {
+        dauer: 9, kicker: 'Archiv', titel: 'Alle Atteste im Überblick',
+        punkte: ['Ablaufdaten auf einen Blick', 'Fällig in 30 Tagen wird hervorgehoben', 'Download nur für berechtigte Administratoren'],
+        mock: `<div class="card"><h3>Archiv der Atteste</h3>
+          <div class="row in" style="--d:.4s"><span class="grow">Lena Rossi</span><span class="muted">31.08.2027</span><span class="tag ok">gültig</span></div>
+          <div class="row in" style="--d:.9s"><span class="grow">Jonas Gruber</span><span class="muted">02.01.2027</span><span class="tag warn">bald fällig</span></div>
+          <div class="row in" style="--d:1.4s"><span class="grow">Anna Pircher</span><span class="muted">30.11.2026</span><span class="tag bad">abgelaufen</span></div>
+          <div class="row in" style="--d:1.9s"><span class="grow">Paul Weiss</span><span class="muted">15.06.2027</span><span class="tag ok">gültig</span></div></div>`
+      },
+      {
+        dauer: 10, kicker: 'Google Drive', titel: 'Atteste automatisch in die eigene Ablage',
+        punkte: ['Einmal mit dem Google-Konto verbinden', 'Einzeln oder alle neuen auf einmal kopieren', 'Athledo sieht nur die selbst angelegten Dateien', 'Das Original bleibt gesichert'],
+        mock: `<div class="card"><h3>Google Drive</h3><div class="steps">
+          <div class="step in" style="--d:.4s"><span class="num">1</span><span>Mit Google Drive verbinden</span></div>
+          <div class="step in" style="--d:1.2s"><span class="num">2</span><span>Ordner „Athledo - Aerztliche Atteste“ wird angelegt</span></div>
+          <div class="step in" style="--d:2s"><span class="num">3</span><span>„Alle neuen nach Drive kopieren“</span></div>
+          <div class="row in" style="--d:3s"><span class="grow">Rossi Lena - 2027-08-31.pdf</span><span class="tag ok">auf Drive</span></div></div></div>`
+      },
+      {
+        dauer: 9, kicker: 'Elternportal', titel: 'Familien bleiben informiert',
+        punkte: ['Eltern melden ihr Kind an, der Verein gibt frei', 'Mitteilungen, Termine und Spiele des Teams', 'Beiträge und Zahlungsstatus einsehbar'],
+        mock: `<div class="card"><h3>Meine Kinder</h3>
+          <div class="row in" style="--d:.4s"><span class="grow">Lena · U12</span><span class="tag ok">freigegeben</span></div>
+          <h3 style="margin-top:14px">Mitteilungen, Termine und Spiele</h3>
+          <div class="row in" style="--d:1.1s"><span class="grow">Training fällt am Dienstag aus</span><span class="muted">Info</span></div>
+          <div class="row in" style="--d:1.6s"><span class="grow">Heimspiel Samstag, 15:00</span><span class="muted">Spiel</span></div>
+          <div class="row in" style="--d:2.1s"><span class="grow">Elternabend, 20.01.</span><span class="muted">Termin</span></div></div>`
+      },
+      {
+        dauer: 9, kicker: 'Beiträge', titel: 'Beiträge online einziehen',
+        punkte: ['Verbindung mit Stripe', 'Beiträge pro Team anlegen', 'Zahlungsstatus pro Familie'],
+        mock: `<div class="card"><h3>Beiträge</h3>
+          <div class="row in" style="--d:.4s"><span class="grow">U12 · Saisonbeitrag</span><span><b>120,00 €</b></span></div>
+          <div class="row in" style="--d:.9s"><span class="grow">Familie Rossi</span><span class="tag ok">bezahlt</span></div>
+          <div class="row in" style="--d:1.4s"><span class="grow">Familie Gruber</span><span class="tag warn">offen</span></div>
+          <div class="in" style="--d:2s"><span class="btn">Zahlungslink senden</span></div></div>`
+      },
+      {
+        dauer: 9, kicker: 'Wochenplan und Strukturen', titel: 'Hallen und Plätze im Griff',
+        punkte: ['Wiederkehrende Trainings nach Tag, Zeit, Team und Ort', 'Strukturen getrennt in Sommer und Winter', 'Gemeinsam für alle Administratoren des Vereins'],
+        mock: `<div class="card"><h3>Wochenplan</h3><div class="plan">
+          <div class="h">Zeit</div><div class="h">Mo</div><div class="h">Di</div><div class="h">Do</div>
+          <div>17:00</div><div class="t in" style="--d:.4s">U10 Halle A</div><div></div><div class="t in" style="--d:.8s">U10 Halle A</div>
+          <div>18:30</div><div></div><div class="t in" style="--d:1.2s">U12 Sportplatz</div><div class="t in" style="--d:1.6s">U12 Halle B</div></div>
+          <div style="margin-top:14px" class="in"><span class="chip" style="--d:2s">Sommer: Sportplatz</span><span class="chip">Winter: Halle A</span><span class="chip">Winter: Halle B</span></div></div>`
+      },
+      {
+        dauer: 8, kicker: 'WhatsApp', titel: 'Aus dem Plan wird die Nachricht',
+        punkte: ['Team, Struktur und Zeit wählen', 'Text vor dem Senden anpassen', 'Das Absenden bestätigen Sie in WhatsApp'],
+        mock: `<div class="card"><h3>WhatsApp-Vorschau</h3>
+          <div class="bubble in" style="--d:.5s">Hallo zusammen,<br>morgen trainiert die U12 um 18:30 Uhr in Halle B.<br>Bitte pünktlich sein!</div>
+          <div class="in" style="--d:1.6s;margin-top:14px"><span class="btn">In WhatsApp öffnen</span></div></div>`
+      },
+      {
+        dauer: 8, kicker: 'Athledo Plus (Vorschau)', titel: 'Termine und schwarzes Brett',
+        punkte: ['Zu- und Absagen zu Terminen', 'Mitteilungen im Bulletin des Vereins', 'Neue Bereiche, derzeit als Demo'],
+        mock: `<div class="card"><h3>Termine</h3>
+          <div class="row in" style="--d:.4s"><span class="grow">Saisonauftakt 14.02.</span><span class="tag ok">12 Zusagen</span><span class="tag bad">2 Absagen</span></div>
+          <h3 style="margin-top:14px">Bacheca</h3>
+          <div class="row in" style="--d:1.2s"><span class="grow">Neue Trikots sind da, Abholung im Vereinsheim.</span></div></div>`
+      },
+      {
+        vollbild: true, dauer: 7, kicker: 'Sicher und nachvollziehbar',
+        titel: 'Rechte prüft immer der Server',
+        punkte: ['Zugriff nur für freigegebene Administratoren', 'Daten in Supabase, Google-Zugriff nur auf eigene Dateien', 'Vielen Dank! Fragen?']
+      }
+    ];
+
+    /* ===== Ab hier ist keine Anpassung nötig ===== */
+    const $ = (id) => document.getElementById(id);
+    const params = new URL(location.href).searchParams;
+    let index = Math.max(0, Math.min(SZENEN.length - 1, Number(params.get('szene') || 1) - 1));
+    let playing = params.get('auto') !== '0';
+    let elapsed = 0;
+    let last = performance.now();
+
+    $('verein').textContent = CONFIG.verein;
+
+    function show(i) {
+      index = i;
+      elapsed = 0;
+      const s = SZENEN[i];
+      const scene = $('scene');
+      scene.className = s.vollbild ? 'full' : '';
+      const base = s.vollbild ? 0 : 0.3;
+      const punkte = s.punkte.map((p, n) => `<li class="in" style="--d:${base + 0.4 + n * 0.45}s">${p}</li>`).join('');
+      scene.innerHTML = `<div><div class="kicker in">${s.kicker}</div><h1 class="in" style="--d:.15s">${s.titel}</h1><ul>${punkte}</ul></div>${s.mock ? `<div>${s.mock}</div>` : ''}`;
+      $('count').textContent = `${i + 1} / ${SZENEN.length}`;
+    }
+
+    function go(step) {
+      const next = index + step;
+      if (next >= SZENEN.length) { if (CONFIG.endlos) show(0); else playing = false; return; }
+      show(Math.max(0, next));
+    }
+
+    function tick(now) {
+      const delta = (now - last) / 1000;
+      last = now;
+      if (playing) {
+        elapsed += delta;
+        if (elapsed >= SZENEN[index].dauer) go(1);
+      }
+      $('bar').style.width = `${Math.min(1, elapsed / SZENEN[index].dauer) * 100}%`;
+      $('play').textContent = playing ? 'Pause' : 'Start';
+      requestAnimationFrame(tick);
+    }
+
+    function fit() {
+      const scale = Math.min(innerWidth / 1280, innerHeight / 720);
+      $('stage').style.transform = `scale(${scale})`;
+    }
+
+    $('prev').onclick = () => go(-1);
+    $('next').onclick = () => go(1);
+    $('play').onclick = () => { playing = !playing; };
+    addEventListener('resize', fit);
+    addEventListener('keydown', (e) => {
+      if (e.key === ' ') { e.preventDefault(); playing = !playing; }
+      else if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      else if (e.key.toLowerCase() === 'h') $('ctrl').classList.toggle('hidden');
+    });
+
+    fit();
+    show(index);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

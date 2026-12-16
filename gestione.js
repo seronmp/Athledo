@@ -20,6 +20,17 @@
       team: 'Team',
       addAthlete: 'Athlet hinzufügen',
       noAthletes: 'Noch keine Athleten.',
+      fields: 'Zusatzfelder für Athleten',
+      fieldNameIT: 'Feldname (Italienisch)',
+      fieldNameDE: 'Feldname (Deutsch)',
+      fieldType: 'Feldtyp',
+      typeText: 'Freitext',
+      typeNumber: 'Zahl',
+      typeDate: 'Datum',
+      typeCheckbox: 'Bestätigungskästchen',
+      addField: 'Feld hinzufügen',
+      noFields: 'Noch keine Zusatzfelder, z. B. „Trikot bestellt“.',
+      confirmDeleteField: 'Dieses Feld und alle Werte der Athleten löschen?',
       content: 'Mitteilungen, Termine und Spiele',
       type: 'Art',
       message: 'Mitteilung',
@@ -61,6 +72,17 @@
       team: 'Squadra',
       addAthlete: 'Aggiungi atleta',
       noAthletes: 'Nessun atleta.',
+      fields: 'Campi aggiuntivi per gli atleti',
+      fieldNameIT: 'Nome del campo (italiano)',
+      fieldNameDE: 'Nome del campo (tedesco)',
+      fieldType: 'Tipo di campo',
+      typeText: 'Testo libero',
+      typeNumber: 'Numero',
+      typeDate: 'Data',
+      typeCheckbox: 'Casella di conferma',
+      addField: 'Aggiungi campo',
+      noFields: 'Nessun campo aggiuntivo, ad es. «Maglia ordinata».',
+      confirmDeleteField: 'Eliminare questo campo e tutti i valori degli atleti?',
       content: 'Comunicazioni, appuntamenti e partite',
       type: 'Tipo',
       message: 'Comunicazione',
@@ -87,6 +109,32 @@
   };
 
   const TYPES = ['message', 'event', 'match'];
+  const FIELD_TYPES = ['text', 'number', 'date', 'checkbox'];
+
+  function fieldKey(name) {
+    return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+  }
+
+  function buildFieldPayload(form) {
+    const nome_it = String(form.nome_it || '').trim();
+    const nome_de = String(form.nome_de || '').trim();
+    const chiave = fieldKey(nome_it);
+    if (!chiave || nome_it.length > 100 || nome_de.length > 100 || !FIELD_TYPES.includes(form.tipo)) return null;
+    return { chiave, nome_it, nome_de, tipo: form.tipo };
+  }
+
+  const fieldLabel = (field, lang) => (lang === 'de' && field.nome_de) || field.nome_it;
+
+  function renderAthleteField(athlete, field, lang) {
+    const value = (athlete.campi || {})[field.chiave];
+    const attrs = `data-field="${escapeHtml(field.chiave)}" data-athlete="${escapeHtml(athlete.id)}" data-type="${escapeHtml(field.tipo)}"`;
+    const label = escapeHtml(fieldLabel(field, lang));
+    if (field.tipo === 'checkbox') {
+      return `<label class="flex items-center gap-1 text-xs"><input type="checkbox" ${attrs}${value === true ? ' checked' : ''}> ${label}</label>`;
+    }
+    return `<label class="flex items-center gap-1 text-xs">${label}: <input type="${escapeHtml(field.tipo)}" ${attrs} maxlength="200" value="${escapeHtml(value ?? '')}" class="rounded border border-slate-300 p-1 text-xs"></label>`;
+  }
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => (
@@ -162,6 +210,7 @@
     const t = LABELS[lang] || LABELS.de;
     const teams = data.squadre || [];
     const athletes = data.atleti || [];
+    const fields = data.campi || [];
     const teamName = id => (teams.find(team => team.id === id) || {}).nome || '';
     const teamOptions = teams.map(team => ({ id: team.id, label: team.nome }));
     const current = editing || { tipo: 'message', squadra_id: teams[0] ? teams[0].id : '', convocati: [] };
@@ -207,7 +256,7 @@
           </section>
           <section class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
             <h3 class="font-bold">${escapeHtml(t.athletes)}</h3>
-            ${athletes.length ? `<ul class="text-sm list-disc pl-5 max-h-40 overflow-y-auto">${athletes.map(athlete => `<li>${escapeHtml(athlete.nome)} <span class="text-slate-500">(${escapeHtml(teamName(athlete.squadra_id))})</span></li>`).join('')}</ul>` : `<p class="text-sm text-slate-500">${escapeHtml(t.noAthletes)}</p>`}
+            ${athletes.length ? `<ul class="text-sm divide-y max-h-72 overflow-y-auto">${athletes.map(athlete => `<li class="py-2"><p>${escapeHtml(athlete.nome)} <span class="text-slate-500">(${escapeHtml(teamName(athlete.squadra_id))})</span></p>${fields.length ? `<div class="flex flex-wrap gap-x-4 gap-y-1 mt-1">${fields.map(field => renderAthleteField(athlete, field, lang)).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="text-sm text-slate-500">${escapeHtml(t.noAthletes)}</p>`}
             <form data-form="athlete" class="flex flex-wrap gap-2">
               <input name="nome" required maxlength="150" class="${INPUT} flex-1 min-w-[10rem]" placeholder="${escapeHtml(t.athleteName)}" aria-label="${escapeHtml(t.athleteName)}">
               <select name="squadra_id" required class="${INPUT} max-w-[10rem]" aria-label="${escapeHtml(t.team)}">${options(teamOptions, '', t.choose)}</select>
@@ -215,6 +264,22 @@
             </form>
           </section>
         </div>
+
+        <section class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+          <h3 class="font-bold">${escapeHtml(t.fields)}</h3>
+          ${fields.length ? `<ul class="text-sm divide-y">${fields.map(field => `<li class="py-1 flex items-center gap-3" data-field-row="${escapeHtml(field.id)}"><span class="flex-1">${escapeHtml(fieldLabel(field, lang))} <span class="text-slate-500">(${escapeHtml(t['type' + field.tipo.charAt(0).toUpperCase() + field.tipo.slice(1)] || field.tipo)})</span></span><button type="button" data-action="delete-field" class="${BUTTON} bg-rose-600 text-white">${escapeHtml(t.remove)}</button></li>`).join('')}</ul>` : `<p class="text-sm text-slate-500">${escapeHtml(t.noFields)}</p>`}
+          <form data-form="field" class="flex flex-wrap gap-2">
+            <input name="nome_it" required maxlength="100" class="${INPUT} flex-1 min-w-[10rem]" placeholder="${escapeHtml(t.fieldNameIT)}" aria-label="${escapeHtml(t.fieldNameIT)}">
+            <input name="nome_de" maxlength="100" class="${INPUT} flex-1 min-w-[10rem]" placeholder="${escapeHtml(t.fieldNameDE)}" aria-label="${escapeHtml(t.fieldNameDE)}">
+            <select name="tipo" class="${INPUT} max-w-[12rem]" aria-label="${escapeHtml(t.fieldType)}">
+              <option value="checkbox">${escapeHtml(t.typeCheckbox)}</option>
+              <option value="text">${escapeHtml(t.typeText)}</option>
+              <option value="number">${escapeHtml(t.typeNumber)}</option>
+              <option value="date">${escapeHtml(t.typeDate)}</option>
+            </select>
+            <button class="${BUTTON} bg-emerald-600 text-white whitespace-nowrap">${escapeHtml(t.addField)}</button>
+          </form>
+        </section>
 
         <section class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
           <h3 class="font-bold">${escapeHtml(t.content)}</h3>
@@ -250,8 +315,8 @@
       </div>`;
   }
 
-  function mount(container, { client, code, getLang }) {
-    let data = { squadre: [], atleti: [], richieste: [], contenuti: [] };
+  function mount(container, { client, code, getLang, onChange }) {
+    let data = { squadre: [], atleti: [], campi: [], richieste: [], contenuti: [] };
     let editing = null;
     const lang = () => (getLang && getLang()) || 'de';
     const text = key => (LABELS[lang()] || LABELS.de)[key];
@@ -277,6 +342,7 @@
       try {
         data = await call('elenco');
         draw();
+        if (onChange) onChange(data);
       } catch (error) {
         console.error('Verwaltung laden fehlgeschlagen:', error);
         say(text('loadFailed'));
@@ -284,14 +350,31 @@
     }
 
     async function run(action, dati, invalid) {
-      if (invalid) { say(text('invalid')); return; }
+      if (invalid) { say(text('invalid')); return false; }
       try {
         await call(action, dati);
         await reload();
+        return true;
       } catch (error) {
         console.error('Verwaltung fehlgeschlagen:', error);
         say(text('failed'));
+        return false;
       }
+    }
+
+    function saveField(athleteId, chiave, valore) {
+      return run('atleta_campo', { atleta_id: Number(athleteId), chiave, valore });
+    }
+
+    function addField(form) {
+      const payload = buildFieldPayload(form);
+      return run('campo', payload, !payload);
+    }
+
+    function addAthlete(nome, squadraId) {
+      const name = String(nome || '').trim();
+      const squadra = Number(squadraId);
+      return run('atleta', { nome: name, squadra_id: squadra }, !name || name.length > 150 || !Number.isInteger(squadra) || squadra <= 0);
     }
 
     function formValues(form) {
@@ -311,6 +394,9 @@
       } else if (form.dataset.form === 'athlete') {
         const nome = String(values.nome || '').trim();
         run('atleta', { nome, squadra_id: Number(values.squadra_id) }, !nome || !values.squadra_id);
+      } else if (form.dataset.form === 'field') {
+        const payload = buildFieldPayload(values);
+        run('campo', payload, !payload);
       } else if (form.dataset.form === 'content') {
         const payload = buildContentPayload(values);
         editing = null;
@@ -319,6 +405,12 @@
     });
 
     container.addEventListener('change', event => {
+      const input = event.target.closest('[data-field]');
+      if (input) {
+        const valore = input.dataset.type === 'checkbox' ? input.checked : String(input.value).slice(0, 200);
+        saveField(input.dataset.athlete, input.dataset.field, valore);
+        return;
+      }
       const form = event.target.closest('form[data-form="content"]');
       if (!form) return;
       if (event.target.name === 'tipo') {
@@ -349,16 +441,19 @@
         container.querySelector('form[data-form="content"]')?.scrollIntoView({ behavior: 'smooth' });
       } else if (contentRow && action === 'delete') {
         if (root.confirm(text('confirmDelete'))) run('elimina_contenuto', { id: Number(contentRow.dataset.content) });
+      } else if (action === 'delete-field') {
+        const row = button.closest('[data-field-row]');
+        if (row && root.confirm(text('confirmDeleteField'))) run('elimina_campo', { id: Number(row.dataset.fieldRow) });
       } else if (action === 'cancel-edit') {
         editing = null;
         draw();
       }
     });
 
-    return { reload, redraw: draw };
+    return { reload, redraw: draw, getData: () => data, saveField, addField, addAthlete };
   }
 
-  const api = { escapeHtml, toIso, toLocalInput, buildContentPayload, suggestAthlete, render, renderCallUps, mount };
+  const api = { escapeHtml, toIso, toLocalInput, buildContentPayload, buildFieldPayload, renderAthleteField, suggestAthlete, render, renderCallUps, mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AthledoGestione = api;
 })(typeof window !== 'undefined' ? window : globalThis);

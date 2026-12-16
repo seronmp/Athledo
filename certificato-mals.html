@@ -9,29 +9,11 @@
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
-  <div class="pitch-watermark" aria-hidden="true">
-    <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#15803d" stroke-width="3">
-        <rect x="80" y="55" width="1040" height="690" rx="28"/>
-        <path d="M600 55v690M80 400h1040"/>
-        <circle cx="600" cy="400" r="118"/>
-        <circle cx="600" cy="400" r="5" fill="#15803d"/>
-        <path d="M80 250h170v300H80m1040-300h-170v300h170"/>
-        <path d="M80 320h72v160H80m1040-160h-72v160h72"/>
-        <circle cx="250" cy="400" r="5" fill="#15803d"/>
-        <circle cx="950" cy="400" r="5" fill="#15803d"/>
-      </g>
-      <g transform="translate(945 545) rotate(-17)" stroke="#15803d" stroke-width="3">
-        <circle cx="0" cy="0" r="74" fill="#fff" fill-opacity=".72"/>
-        <path d="m0-28 27 20-10 32h-34L-27-8zM-27-8l-24-17m78 17 24-17M-17 24l-8 39m42-39 8 39M-34 24l-36 12m70-12 36 12"/>
-      </g>
-    </svg>
-  </div>
   <main class="max-w-xl mx-auto my-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
     <p class="text-emerald-700 font-bold text-sm">ATHLEDO</p>
     <p id="club" class="text-sm text-slate-600 mt-1"></p>
     <h1 class="text-2xl font-bold mt-2">Ärztliches Attest einreichen</h1>
-    <p class="text-sm text-slate-600 mt-2">Bitte die Angaben ausfüllen und das Attest als PDF hochladen. Der Verein überprüft das Ablaufdatum.</p>
+    <p class="text-sm text-slate-600 mt-2">Bitte die Angaben ausfüllen, das Ablaufdatum vom Attest übernehmen und das Attest als PDF hochladen. Der Verein überprüft das Datum.</p>
     <form id="form" class="space-y-4 mt-6">
       <label class="block text-sm font-medium">Vor- und Nachname des Kindes
         <input id="atleta" required maxlength="150" autocomplete="off" class="block w-full mt-1 p-2 border rounded-lg">
@@ -115,6 +97,9 @@
         button.disabled = false;
       }
     });
+  </script>
+  <script>
+    if (new URLSearchParams(location.search).get('tema') === 'plus') document.body.classList.add('theme-plus');
   </script>
 </body>
 </html>
