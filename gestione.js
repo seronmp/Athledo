@@ -8,6 +8,8 @@
       requests: 'Offene Anfragen der Eltern',
       noRequests: 'Keine offenen Anfragen.',
       athleteChoice: 'Athlet zuordnen',
+      newIn: 'Neues Kind in diesem Team anlegen',
+      existing: 'Bereits erfasste Athleten',
       choose: '– auswählen –',
       approve: 'Freigeben',
       reject: 'Ablehnen',
@@ -60,6 +62,8 @@
       requests: 'Richieste dei genitori in attesa',
       noRequests: 'Nessuna richiesta in attesa.',
       athleteChoice: 'Associa atleta',
+      newIn: 'Nuovo bambino in questa squadra',
+      existing: 'Atleti già registrati',
       choose: '– scegli –',
       approve: 'Approva',
       reject: 'Rifiuta',
@@ -195,6 +199,17 @@
     ).join('');
   }
 
+  // Neues Kind: Team wählen (Wert "new:<id>"). Bereits erfasste Athleten bleiben wählbar, z. B. für den zweiten Elternteil.
+  function requestOptions(request, teams, athletes, t) {
+    const teamName = id => (teams.find(team => team.id === id) || {}).nome || '';
+    const newOnes = options(teams.map(team => ({ id: 'new:' + team.id, label: team.nome })), '');
+    const known = options(athletes.map(athlete => ({ id: athlete.id, label: `${athlete.nome} (${teamName(athlete.squadra_id)})` })),
+      suggestAthlete(request, athletes));
+    return options([], '', t.choose)
+      + (newOnes ? `<optgroup label="${escapeHtml(t.newIn)}">${newOnes}</optgroup>` : '')
+      + (known ? `<optgroup label="${escapeHtml(t.existing)}">${known}</optgroup>` : '');
+  }
+
   function renderCallUps(athletes, teamId, selected, label, empty) {
     const members = athletes.filter(athlete => String(athlete.squadra_id) === String(teamId));
     if (!members.length) return `<p class="text-xs text-slate-500">${escapeHtml(empty)}</p>`;
@@ -219,7 +234,7 @@
       <li class="py-3 flex flex-wrap items-center gap-3" data-request="${escapeHtml(request.id)}">
         <div class="flex-1 min-w-[12rem]"><p class="font-semibold text-sm">${escapeHtml(request.nome)}</p><p class="text-xs text-slate-500">${escapeHtml(request.email)}</p></div>
         <select class="${INPUT} max-w-xs" data-role="athlete-choice" aria-label="${escapeHtml(t.athleteChoice)}">
-          ${options(athletes.map(athlete => ({ id: athlete.id, label: `${athlete.nome} (${teamName(athlete.squadra_id)})` })), suggestAthlete(request, athletes), t.choose)}
+          ${requestOptions(request, teams, athletes, t)}
         </select>
         <button type="button" data-action="approve" class="${BUTTON} bg-emerald-600 text-white">${escapeHtml(t.approve)}</button>
         <button type="button" data-action="reject" class="${BUTTON} bg-rose-600 text-white">${escapeHtml(t.reject)}</button>
@@ -362,6 +377,23 @@
       }
     }
 
+    // Legt bei Bedarf zuerst den Athleten mit dem Namen aus der Anfrage an und gibt dann frei.
+    async function approve(requestId, choice) {
+      if (!choice) { say(text('invalid')); return false; }
+      let athleteId = Number(choice);
+      if (choice.startsWith('new:')) {
+        const request = (data.richieste || []).find(item => item.id === requestId);
+        const squadraId = Number(choice.slice(4));
+        const known = new Set((data.atleti || []).map(athlete => athlete.id));
+        if (!request || !await addAthlete(request.nome, squadraId)) return false;
+        const created = (data.atleti || []).find(athlete => !known.has(athlete.id)
+          && athlete.squadra_id === squadraId && athlete.nome === request.nome.trim());
+        if (!created) { say(text('failed')); return false; }
+        athleteId = created.id;
+      }
+      return run('approva', { richiesta_id: requestId, atleta_id: athleteId });
+    }
+
     function saveField(athleteId, chiave, valore) {
       return run('atleta_campo', { atleta_id: Number(athleteId), chiave, valore });
     }
@@ -432,7 +464,8 @@
       const action = button.dataset.action;
       if (requestRow && action === 'approve') {
         const athlete = requestRow.querySelector('[data-role="athlete-choice"]').value;
-        run('approva', { richiesta_id: Number(requestRow.dataset.request), atleta_id: Number(athlete) }, !athlete);
+        button.disabled = true;
+        approve(Number(requestRow.dataset.request), athlete).then(done => { if (!done) button.disabled = false; });
       } else if (requestRow && action === 'reject') {
         run('rifiuta', { richiesta_id: Number(requestRow.dataset.request) });
       } else if (contentRow && action === 'edit') {
@@ -450,7 +483,7 @@
       }
     });
 
-    return { reload, redraw: draw, getData: () => data, saveField, addField, addAthlete };
+    return { reload, redraw: draw, getData: () => data, saveField, addField, addAthlete, approve };
   }
 
   const api = { escapeHtml, toIso, toLocalInput, buildContentPayload, buildFieldPayload, renderAthleteField, suggestAthlete, render, renderCallUps, mount };
