@@ -208,3 +208,34 @@ body.theme-plus #archive-header {
   background: linear-gradient(125deg, #241631, #4d2b70);
   box-shadow: none;
 }
+
+/* Viola Plus per la scheda allenatori */
+body.theme-plus #sport .bg-white,
+body.theme-plus #sport select,
+body.theme-plus #sport textarea,
+body.theme-plus #sport input:not([type="checkbox"]) {
+  background-color: #21172f;
+  color: #f4efff;
+  color-scheme: dark;
+}
+
+body.theme-plus #sport select,
+body.theme-plus #sport textarea,
+body.theme-plus #sport input:not([type="checkbox"]) {
+  background-color: #171020;
+}
+
+body.theme-plus #sport .bg-emerald-700,
+body.theme-plus #sport nav .bg-emerald-700 {
+  background-color: #6941a5;
+  color: #fff;
+}
+
+body.theme-plus #sport .text-emerald-800,
+body.theme-plus #sport .text-emerald-700 {
+  color: #d8b4fe;
+}
+
+body.theme-plus #sport input[type="checkbox"] {
+  accent-color: #6941a5;
+}

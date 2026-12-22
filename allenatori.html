@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="theme.css">
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
+<body class="theme-plus text-slate-800 font-sans min-h-screen p-4">
   <main class="max-w-4xl mx-auto space-y-4">
     <header id="archive-header">
       <div class="flex justify-between gap-3">
@@ -64,7 +64,7 @@
       if (!app) return;
       $('message').textContent = '';
       const { error } = await client.auth.signInWithPassword(credentials());
-      if (error) $('message').textContent = 'Anmeldung fehlgeschlagen / Accesso non riuscito.';
+      if (error) $('message').textContent = 'Anmeldung fehlgeschlagen / Accesso non riuscito (' + (error.code || error.message) + ').';
       else await open();
     });
     $('register-button').addEventListener('click', async () => {
