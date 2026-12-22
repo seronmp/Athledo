@@ -1,0 +1,258 @@
+// Scheda allenatori e sezioni. Usa solo la funzione sport_gestione: i permessi sono verificati dal server.
+(function (root) {
+  const T = {
+    it: { trainings: 'Allenamenti', matches: 'Partite', stats: 'Statistiche', news: 'Notizie', org: 'Organizzazione',
+      team: 'Squadra', date: 'Data', minutes: 'Minuti', note: 'Note', presente: 'Presente', assente: 'Assente',
+      giustificato: 'Giustificato', save: 'Salva', newTraining: 'Nuovo allenamento', edit: 'Modifica', remove: 'Elimina',
+      confirm: 'Eliminare davvero?', result: 'Risultato', callUps: 'Convocati', athlete: 'Atleta', present: 'Presenze',
+      absent: 'Assenze', excused: 'Giustificate', played: 'Convocazioni', done: 'Allenamenti svolti', played_m: 'Partite disputate',
+      coach: 'Allenatore', coaches: 'Allenatori', section: 'Sezione', sections: 'Sezioni', name: 'Nome', email: 'E-mail',
+      add: 'Aggiungi', heads: 'Responsabili di sezione', addSection: 'Nuova sezione', addTeam: 'Nuova squadra',
+      addAthlete: 'Nuovo atleta', addCoach: 'Assegna allenatore', assign: 'Assegna squadra a una sezione', title: 'Titolo',
+      text: 'Testo', type: 'Tipo', message: 'Notizia', event: 'Appuntamento', match: 'Partita', start: 'Inizio',
+      place: 'Luogo', publish: 'Pubblica', to: 'Destinatari', wholeSection: 'Tutta la sezione', none: 'Ancora niente.',
+      noTeam: 'Nessuna squadra assegnata.', failed: 'Operazione non riuscita. Controllare i dati.',
+      conflict: 'Un altro utente ha modificato questo allenamento. I dati sono stati ricaricati.',
+      unknown: 'Questa e-mail non ha ancora un account confermato.', saved: 'Salvato.',
+      emailHint: 'facoltativa, per dare l’accesso' },
+    de: { trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
+      team: 'Mannschaft', date: 'Datum', minutes: 'Minuten', note: 'Notizen', presente: 'Anwesend', assente: 'Abwesend',
+      giustificato: 'Entschuldigt', save: 'Speichern', newTraining: 'Neues Training', edit: 'Bearbeiten', remove: 'Löschen',
+      confirm: 'Wirklich löschen?', result: 'Ergebnis', callUps: 'Aufgebot', athlete: 'Athlet', present: 'Anwesend',
+      absent: 'Abwesend', excused: 'Entschuldigt', played: 'Aufgebote', done: 'Durchgeführte Trainings', played_m: 'Gespielte Spiele',
+      coach: 'Trainer', coaches: 'Trainer', section: 'Sektion', sections: 'Sektionen', name: 'Name', email: 'E-Mail',
+      add: 'Hinzufügen', heads: 'Sektionsleiter', addSection: 'Neue Sektion', addTeam: 'Neue Mannschaft',
+      addAthlete: 'Neuer Athlet', addCoach: 'Trainer zuweisen', assign: 'Mannschaft einer Sektion zuordnen', title: 'Titel',
+      text: 'Text', type: 'Art', message: 'Mitteilung', event: 'Termin', match: 'Spiel', start: 'Beginn',
+      place: 'Ort', publish: 'Veröffentlichen', to: 'Empfänger', wholeSection: 'Ganze Sektion', none: 'Noch nichts.',
+      noTeam: 'Keine Mannschaft zugewiesen.', failed: 'Der Vorgang ist fehlgeschlagen. Bitte die Angaben prüfen.',
+      conflict: 'Jemand anderes hat dieses Training geändert. Die Daten wurden neu geladen.',
+      unknown: 'Für diese E-Mail gibt es noch kein bestätigtes Konto.', saved: 'Gespeichert.',
+      emailHint: 'optional, für den Zugang' }
+  };
+
+  function stats(data, teamId, now) {
+    const trainings = data.allenamenti.filter(a => a.squadra_id === teamId);
+    const matches = data.contenuti.filter(c => c.squadra_id === teamId && c.tipo === 'match'
+      && c.inizio && new Date(c.inizio) <= now);
+    const athletes = data.atleti.filter(a => a.squadra_id === teamId).map(a => {
+      const count = state => trainings.filter(t => t.presenze[a.id] === state).length;
+      return { nome: a.nome, presente: count('presente'), assente: count('assente'),
+        giustificato: count('giustificato'), convocazioni: matches.filter(m => m.convocati.includes(a.id)).length };
+    });
+    return { allenamenti: trainings.length, partite: matches.length, atleti: athletes };
+  }
+
+  function mount({ doc, client, code, box, message }) {
+    let data = null, lang = 'de', tab = 'trainings', teamId = null, editing = null;
+    const t = key => T[lang][key] || key;
+
+    function el(tag, props, ...children) {
+      const node = doc.createElement(tag);
+      Object.assign(node, props);
+      for (const child of children) if (child != null) node.appendChild(child);
+      return node;
+    }
+    const text = (tag, value, className) => el(tag, { textContent: value, className: className || '' });
+    const card = (title, ...children) => el('div', { className: 'bg-white p-5 rounded-xl border space-y-3' },
+      text('h2', title, 'font-bold'), ...children);
+    const inputClass = 'block w-full mt-1 p-2 border rounded-lg bg-white';
+    const field = (label, control) => el('label', { className: 'block text-sm font-medium' }, text('span', label), control);
+    const input = (type, value, extra) => el('input', Object.assign({ type, value: value || '', className: inputClass }, extra));
+    const select = (options, value) => {
+      const node = el('select', { className: inputClass }, ...options.map(([v, l]) => el('option', { value: String(v), textContent: l })));
+      if (value != null) node.value = String(value);
+      return node;
+    };
+    const button = (label, onclick, plain) => el('button', { type: 'button', textContent: label, onclick,
+      className: plain ? 'text-sm font-semibold text-emerald-700 px-2 py-1'
+        : 'bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm' });
+    function form(title, fields, submit, onsubmit) {
+      const node = el('form', { className: 'grid gap-3 sm:grid-cols-2' }, ...fields,
+        el('div', { className: 'sm:col-span-2' }, el('button', { textContent: submit,
+          className: 'bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm' })));
+      node.onsubmit = event => { event.preventDefault(); onsubmit(); };
+      return card(title, node);
+    }
+
+    async function call(action, payload) {
+      const result = await client.rpc('sport_gestione', { p_codice: code, p_azione: action, p_dati: payload || {} });
+      if (result.error) throw result.error;
+      return result.data;
+    }
+    async function load() {
+      data = await call('elenco');
+      draw();
+    }
+    async function act(action, payload) {
+      message.textContent = '';
+      try {
+        await call(action, payload);
+        editing = null;
+        await load();
+        message.textContent = t('saved');
+        return true;
+      } catch (error) {
+        const conflict = /Modificato da un altro/.test(error.message);
+        if (conflict) { editing = null; await load(); }
+        message.textContent = t(conflict ? 'conflict' : /non registrato/.test(error.message) ? 'unknown' : 'failed');
+        return false;
+      }
+    }
+
+    const team = () => data.squadre.find(s => s.id === teamId);
+    const athletes = () => data.atleti.filter(a => a.squadra_id === teamId);
+    const sectionName = id => (data.sezioni.find(s => s.id === id) || {}).nome;
+    const teamLabel = s => (sectionName(s.sezione_id) ? sectionName(s.sezione_id) + ' · ' : '') + s.nome;
+
+    function trainings() {
+      const current = data.allenamenti.find(a => a.id === editing && a.squadra_id === teamId);
+      const date = input('date', current ? current.data : new Date().toLocaleDateString('sv'), { required: true });
+      const minutes = input('number', current ? current.durata : 90, { min: 1, max: 600, required: true });
+      const note = input('text', current && current.note, { maxLength: 1000 });
+      const marks = athletes().map(a => [a, select(['presente', 'assente', 'giustificato'].map(s => [s, t(s)]),
+        (current && current.presenze[a.id]) || 'presente')]);
+      const editor = form(current ? t('edit') : t('newTraining'),
+        [field(t('date'), date), field(t('minutes'), minutes), field(t('note'), note), el('div', {}),
+          ...marks.map(([a, control]) => field(a.nome, control))], t('save'),
+        () => act('allenamento', { id: current ? current.id : '', versione: current ? current.versione : 0,
+          squadra_id: teamId, data: date.value, durata: minutes.value, note: note.value,
+          presenze: Object.fromEntries(marks.map(([a, control]) => [a.id, control.value])) }));
+      const list = data.allenamenti.filter(a => a.squadra_id === teamId).map(a => {
+        const missing = athletes().filter(x => a.presenze[x.id] && a.presenze[x.id] !== 'presente').map(x => x.nome);
+        return el('div', { className: 'border-t pt-3 flex flex-wrap gap-2 items-center' },
+          el('div', { className: 'flex-1 min-w-[12rem]' },
+            text('p', new Date(a.data + 'T12:00').toLocaleDateString(lang) + ' · ' + a.durata + ' min', 'font-semibold text-sm'),
+            text('p', [a.note, missing.length ? t('absent') + ': ' + missing.join(', ') : ''].filter(Boolean).join(' · '), 'text-sm text-slate-600')),
+          button(t('edit'), () => { editing = a.id; draw(); }, true),
+          button(t('remove'), () => root.confirm(t('confirm')) && act('elimina_allenamento', { id: a.id }), true));
+      });
+      return [editor, card(t('done'), ...(list.length ? list : [text('p', t('none'), 'text-sm text-slate-600')]))];
+    }
+
+    function matches() {
+      const list = data.contenuti.filter(c => c.squadra_id === teamId && c.tipo === 'match').map(match => {
+        const result = input('text', match.risultato, { maxLength: 100 });
+        const boxes = athletes().map(a => [a, el('input', { type: 'checkbox', checked: match.convocati.includes(a.id) })]);
+        return card(match.titolo,
+          text('p', [match.inizio && new Date(match.inizio).toLocaleString(lang), match.luogo].filter(Boolean).join(' · '), 'text-sm text-slate-600'),
+          field(t('result'), result), button(t('save'), () => act('risultato', { id: match.id, risultato: result.value })),
+          text('p', t('callUps'), 'text-sm font-semibold'),
+          el('div', { className: 'flex flex-wrap gap-3' }, ...boxes.map(([a, check]) =>
+            el('label', { className: 'text-sm flex gap-1 items-center' }, check, text('span', a.nome)))),
+          button(t('save') + ' ' + t('callUps'), () => act('convocati', { id: match.id,
+            convocati: boxes.filter(([, check]) => check.checked).map(([a]) => a.id) })));
+      });
+      return list.length ? list : [card(t('matches'), text('p', t('none'), 'text-sm text-slate-600'))];
+    }
+
+    function statistics() {
+      const s = stats(data, teamId, new Date());
+      const row = (cells, tag) => el('tr', { className: 'border-t' }, ...cells.map(c => text(tag, String(c), 'p-2 text-left')));
+      const names = data.allenatori.filter(c => c.squadre.includes(teamId)).map(c => c.nome).join(', ');
+      return [card(teamLabel(team()),
+        text('p', t('coaches') + ': ' + (names || '–'), 'text-sm'),
+        text('p', t('done') + ': ' + s.allenamenti + ' · ' + t('played_m') + ': ' + s.partite, 'text-sm font-semibold'),
+        el('div', { className: 'overflow-x-auto' }, el('table', { className: 'w-full text-sm' },
+          row([t('athlete'), t('present'), t('absent'), t('excused'), t('played')], 'th'),
+          ...s.atleti.map(a => row([a.nome, a.presente, a.assente, a.giustificato, a.convocazioni], 'td')))))];
+    }
+
+    function news() {
+      const managed = data.squadre.filter(s => s.gestita);
+      const targets = [...managed.map(s => ['s' + s.id, teamLabel(s)]),
+        ...data.sezioni.map(s => ['z' + s.id, t('wholeSection') + ': ' + s.nome])];
+      const to = select(targets, team() && team().gestita ? 's' + teamId : null);
+      const type = select(['message', 'event', 'match'].map(k => [k, t(k)]));
+      const title = input('text', '', { required: true, maxLength: 200 });
+      const body = el('textarea', { className: inputClass, rows: 3, maxLength: 4000 });
+      const start = input('datetime-local');
+      const place = input('text', '', { maxLength: 200 });
+      const publish = form(t('news'), [field(t('to'), to), field(t('type'), type), field(t('title'), title),
+        field(t('start'), start), field(t('place'), place), field(t('text'), body)], t('publish'),
+        () => act('notizia', { [to.value[0] === 's' ? 'squadra_id' : 'sezione_id']: to.value.slice(1), tipo: type.value,
+          titolo: title.value, descrizione: body.value, luogo: place.value,
+          inizio: start.value ? new Date(start.value).toISOString() : '' }));
+      const list = data.contenuti.filter(c => c.squadra_id === teamId).map(c => el('div', { className: 'border-t pt-3 flex gap-2' },
+        el('div', { className: 'flex-1' }, text('p', t(c.tipo), 'text-xs text-slate-600'), text('p', c.titolo, 'font-semibold text-sm')),
+        button(t('remove'), () => root.confirm(t('confirm')) && act('elimina_notizia', { id: c.id }), true)));
+      return [publish, card(teamLabel(team()), ...list)];
+    }
+
+    function organisation() {
+      const admin = data.ruolo === 'admin';
+      const managed = data.squadre.filter(s => s.gestita);
+      const sections = () => data.sezioni.map(s => [s.id, s.nome]);
+      const teams = () => managed.map(s => [s.id, teamLabel(s)]);
+      const nodes = [];
+      if (admin) {
+        const name = input('text', '', { required: true, maxLength: 100 });
+        nodes.push(form(t('addSection'), [field(t('name'), name)], t('add'), () => act('sezione', { nome: name.value })));
+      }
+      const teamName = input('text', '', { required: true, maxLength: 150 });
+      const inSection = select(admin ? [['', '–'], ...sections()] : sections());
+      nodes.push(form(t('addTeam'), [field(t('name'), teamName), field(t('section'), inSection)], t('add'),
+        () => act('squadra', { nome: teamName.value, sezione_id: inSection.value })));
+      if (managed.length) {
+        const athlete = input('text', '', { required: true, maxLength: 150 });
+        const athleteTeam = select(teams(), teamId);
+        nodes.push(form(t('addAthlete'), [field(t('name'), athlete), field(t('team'), athleteTeam)], t('add'),
+          () => act('atleta', { nome: athlete.value, squadra_id: athleteTeam.value })));
+        const coach = select([['', '+ ' + t('coach')], ...data.allenatori.map(c => [c.id, c.nome])]);
+        const coachName = input('text', '', { maxLength: 150 });
+        const coachMail = input('email', '', { placeholder: t('emailHint') });
+        const coachTeam = select(teams(), teamId);
+        nodes.push(form(t('addCoach'), [field(t('coach'), coach), field(t('team'), coachTeam), field(t('name'), coachName),
+          field(t('email'), coachMail)], t('add'), () => act('allenatore', { allenatore_id: coach.value,
+            squadra_id: coachTeam.value, nome: coachName.value, email: coachMail.value })));
+        nodes.push(card(t('coaches'), ...data.allenatori.flatMap(c => c.squadre.map(id => {
+          const s = managed.find(x => x.id === id);
+          return s && el('div', { className: 'border-t pt-2 flex gap-2 text-sm' }, text('span', c.nome + ' – ' + teamLabel(s), 'flex-1'),
+            button(t('remove'), () => act('rimuovi_allenatore', { allenatore_id: c.id, squadra_id: id }), true));
+        }))));
+      }
+      if (admin && data.sezioni.length) {
+        if (data.squadre.length) {
+          const which = select(data.squadre.map(s => [s.id, teamLabel(s)]), teamId);
+          const target = select(sections());
+          nodes.push(form(t('assign'), [field(t('team'), which), field(t('section'), target)], t('save'),
+            () => act('squadra_sezione', { squadra_id: which.value, sezione_id: target.value })));
+        }
+        const mail = input('email', '', { required: true });
+        const headOf = select(sections());
+        nodes.push(form(t('heads'), [field(t('email'), mail), field(t('section'), headOf)], t('add'),
+          () => act('responsabile', { email: mail.value, sezione_id: headOf.value })));
+        nodes.push(card(t('heads'), ...data.responsabili.map(r => el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
+          text('span', r.email + ' – ' + sectionName(r.sezione_id), 'flex-1'),
+          button(t('remove'), () => act('rimuovi_responsabile', { sezione_id: r.sezione_id, user_id: r.user_id }), true)))));
+      }
+      return nodes;
+    }
+
+    function draw() {
+      box.replaceChildren();
+      if (!data) return;
+      if (!data.squadre.some(s => s.id === teamId)) teamId = data.squadre.length ? data.squadre[0].id : null;
+      const manages = data.ruolo !== 'allenatore';
+      const tabs = ['trainings', 'matches', 'stats', ...(manages ? ['news', 'org'] : [])];
+      if (!tabs.includes(tab)) tab = 'trainings';
+      box.appendChild(el('nav', { className: 'flex flex-wrap gap-2' }, ...tabs.map(name =>
+        el('button', { type: 'button', textContent: t(name), onclick: () => { tab = name; message.textContent = ''; draw(); },
+          className: 'px-4 py-2 rounded-full text-sm font-semibold border ' + (name === tab ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-800') }))));
+      if (tab !== 'org') {
+        if (!teamId) { box.appendChild(card(t('team'), text('p', t('noTeam'), 'text-sm'))); return; }
+        const picker = select(data.squadre.map(s => [s.id, teamLabel(s)]), teamId);
+        picker.onchange = () => { teamId = Number(picker.value); editing = null; draw(); };
+        box.appendChild(field(t('team'), picker));
+      }
+      const views = { trainings, matches, stats: statistics, news, org: organisation };
+      for (const node of views[tab]()) box.appendChild(node);
+    }
+
+    return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; box.replaceChildren(); } };
+  }
+
+  const api = { mount, stats, T };
+  if (typeof module !== 'undefined') module.exports = api;
+  root.AthledoSport = api;
+})(typeof window !== 'undefined' ? window : globalThis);

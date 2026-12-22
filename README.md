@@ -274,3 +274,13 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 - Ruoli oltre all'amministratore, ad esempio allenatori che gestiscono solo la propria squadra.
 - Messaggi bilingue (italiano e tedesco) per comunicazioni e appuntamenti, e interfaccia del portale famiglie in entrambe le lingue.
 - Condivisione di comunicazioni e convocazioni su WhatsApp dal portale e dalla dashboard.
+
+## Sezioni e allenatori
+
+1. Nel SQL Editor eseguire [sezioni-allenatori.sql](sezioni-allenatori.sql) dopo [associazioni.sql](associazioni.sql) e [portale-famiglie.sql](portale-famiglie.sql).
+2. Pagina: `allenatori.html?associazione=CODICE`, anche come scheda della dashboard.
+3. Ruoli: l'amministratore dell'associazione gestisce tutto; il responsabile di sezione solo le squadre della sua sezione; l'allenatore solo le squadre assegnate (allenamenti, presenze, risultati, convocati). Responsabili e allenatori si registrano prima su quella pagina e confermano l'e-mail, poi vengono collegati tramite e-mail.
+4. I nomi delle squadre sono unici per associazione (per esempio "U10 Calcio", "U10 Tennis").
+
+Test SQL (su un database di prova con lo schema `auth` simulato): `psql -f tests/sezioni-allenatori.test.sql`.
+
