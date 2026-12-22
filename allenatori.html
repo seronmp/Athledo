@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Athledo - Trainer & Sektionen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-4">
+  <main class="max-w-4xl mx-auto space-y-4">
+    <header id="archive-header">
+      <div class="flex justify-between gap-3">
+        <p class="font-bold tracking-wider">ATHLEDO</p>
+        <div class="flex gap-3 text-sm font-bold">
+          <button id="lang-it">IT</button><button id="lang-de">DE</button>
+          <button id="logout" class="hidden">Abmelden / Esci</button>
+        </div>
+      </div>
+      <h1 class="text-2xl font-bold mt-2">Trainer &amp; Sektionen · Allenatori e sezioni</h1>
+    </header>
+    <form id="login" class="max-w-md bg-white p-6 rounded-xl border space-y-4">
+      <label class="block text-sm font-medium">E-Mail
+        <input id="email" type="email" autocomplete="username" required class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <label class="block text-sm font-medium">Passwort
+        <input id="password" type="password" autocomplete="current-password" required class="block w-full mt-1 p-2 border rounded-lg">
+      </label>
+      <button id="login-button" class="bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg">Anmelden / Accedi</button>
+      <button id="register-button" type="button" class="text-emerald-700 font-semibold text-sm">Konto erstellen / Crea account</button>
+    </form>
+    <p id="message" role="status" aria-live="polite" class="text-sm font-semibold"></p>
+    <div id="sport" class="space-y-4"></div>
+  </main>
+  <script src="sport.js"></script>
+  <script>
+    const client = window.supabase && window.supabase.createClient('https://qnwtpqwlovdwtjbuqppu.supabase.co',
+      'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4', { auth: { storageKey: 'athledo-certificati-auth' } });
+    const $ = id => document.getElementById(id);
+    const code = new URLSearchParams(location.search).get('associazione');
+    const valid = code && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code);
+    const app = client && valid && AthledoSport.mount({ doc: document, client, code, box: $('sport'), message: $('message') });
+    if (!app) $('message').textContent = 'Ungültiger Vereinslink / Link non valido.';
+
+    async function open() {
+      try {
+        await app.load();
+        $('login').classList.add('hidden');
+        $('logout').classList.remove('hidden');
+      } catch (error) {
+        console.error(error);
+        $('message').textContent = 'Kein Zugriff für dieses Konto / Accesso non autorizzato.';
+        $('logout').classList.remove('hidden');
+      }
+    }
+    const credentials = () => {
+      const value = { email: $('email').value, password: $('password').value };
+      $('password').value = '';
+      return value;
+    };
+    $('login').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!app) return;
+      $('message').textContent = '';
+      const { error } = await client.auth.signInWithPassword(credentials());
+      if (error) $('message').textContent = 'Anmeldung fehlgeschlagen / Accesso non riuscito.';
+      else await open();
+    });
+    $('register-button').addEventListener('click', async () => {
+      if (!app || !$('login').reportValidity()) return;
+      const { error } = await client.auth.signUp(credentials());
+      $('message').textContent = error ? 'Konto nicht erstellt / Account non creato.'
+        : 'E-Mail bestätigen, dann meldet der Verein Sie an. / Confermare l’e-mail: poi l’associazione assegna l’accesso.';
+    });
+    $('logout').addEventListener('click', async () => {
+      await client.auth.signOut();
+      app.clear();
+      $('message').textContent = '';
+      $('login').classList.remove('hidden');
+      $('logout').classList.add('hidden');
+    });
+    for (const lang of ['it', 'de']) $('lang-' + lang).addEventListener('click', () => app && app.setLanguage(lang));
+    if (app) client.auth.getSession().then(({ data }) => data.session && open());
+  </script>
+</body>
+</html>
