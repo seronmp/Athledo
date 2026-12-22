@@ -64,7 +64,7 @@
       if (!app) return;
       $('message').textContent = '';
       const { error } = await client.auth.signInWithPassword(credentials());
-      if (error) $('message').textContent = 'Anmeldung fehlgeschlagen / Accesso non riuscito.';
+      if (error) $('message').textContent = 'Anmeldung fehlgeschlagen / Accesso non riuscito (' + (error.code || error.message) + ').';
       else await open();
     });
     $('register-button').addEventListener('click', async () => {
