@@ -315,7 +315,7 @@
   window.switchTab = (tab) => {
     mine.forEach((n) => sections[n]?.classList.add('hidden'));
     if (mine.includes(tab)) {
-      ['certificates', 'manage', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury'].forEach((n) => {
+      ['certificates', 'manage', 'coaches', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury'].forEach((n) => {
         document.getElementById('section-' + n)?.classList.add('hidden');
       });
       sections[tab]?.classList.remove('hidden');

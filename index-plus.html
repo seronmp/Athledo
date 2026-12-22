@@ -49,6 +49,7 @@
           <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">🏥 Ärztliche Atteste</button>
           <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_manage">👥 Familienportal</button>
           <button onclick="switchTab('payment-links')" id="tab-payment-links" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_payment_links">Zahlungslinks</button>
+          <button onclick="switchTab('coaches')" id="tab-coaches" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_coaches">🧢 Trainer &amp; Sektionen</button>
           <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">📋 Anagrafica & Moduli</button>
           <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">🏟️ Campi & Palestre</button>
           <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">🚌 Gestione Pulmini</button>
@@ -103,6 +104,10 @@
       <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.</p>
 
       <!-- SEZIONE 1: ANAGRAFICA ATLETI -->
+      <div id="section-coaches" class="hidden">
+        <iframe id="coaches-frame" title="Trainer und Sektionen" class="w-full min-h-[900px] border-0 rounded-xl"></iframe>
+      </div>
+
       <div id="section-athletes" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
@@ -357,6 +362,7 @@
         nav_certificates: "🏥 Certificati medici",
         nav_payment_links: "Link di pagamento",
         nav_manage: "👥 Portale famiglie",
+        nav_coaches: "🧢 Allenatori e sezioni",
         payment_link_title: "Crea link di pagamento (sandbox)",
         payment_link_notice: "Il link è riutilizzabile e non viene associato automaticamente alla quota di un atleta. Non inserire dati personali nella descrizione.",
         payment_link_name: "Descrizione",
@@ -524,6 +530,7 @@
         nav_certificates: "🏥 Ärztliche Atteste",
         nav_payment_links: "Zahlungslinks",
         nav_manage: "👥 Familienportal",
+        nav_coaches: "🧢 Trainer & Sektionen",
         payment_link_title: "Zahlungslink erstellen (Sandbox)",
         payment_link_notice: "Der Link ist mehrfach nutzbar und wird keiner Athletenquote automatisch zugeordnet. Keine personenbezogenen Daten in die Bezeichnung eingeben.",
         payment_link_name: "Bezeichnung",
@@ -816,14 +823,20 @@
 
     // ---- NAVIGAZIONE E MODULI ----
     window.switchTab = function(tab) {
-      for (const name of ['certificates', 'manage', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury']) {
+      for (const name of ['certificates', 'manage', 'coaches', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury']) {
         document.getElementById(`section-${name}`).classList.add('hidden');
         document.getElementById(`tab-${name}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap";
       }
       document.getElementById(`section-${tab}`).classList.remove('hidden');
       document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap";
-      document.getElementById('demo-notice').classList.toggle('hidden', tab === 'certificates' || tab === 'payment-links' || tab === 'manage');
-      document.getElementById('manage-fields').classList.toggle('hidden', tab === 'certificates' || tab === 'payment-links' || tab === 'manage');
+      document.getElementById('demo-notice').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payment-links'].includes(tab));
+      document.getElementById('manage-fields').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payment-links'].includes(tab));
+      if (tab === 'coaches') {
+        const page = new URL('allenatori.html', location.href);
+        page.search = new URL(location.href).search;
+        const frame = document.getElementById('coaches-frame');
+        if (frame.src !== page.href) frame.src = page.href;
+      }
       if ((tab === 'manage' || tab === 'athletes') && window.familyAdmin) window.familyAdmin.reload();
       if (tab === 'treasury' && window.treasuryPayments) window.treasuryPayments.reload();
       if (tab === 'facilities' && window.weeklyPlan) window.weeklyPlan.load();
@@ -1158,6 +1171,7 @@
             window.facilitiesManager?.clear();
             window.AthledoWhatsAppPreview?.clear();
             document.getElementById('certificates-frame').src = 'about:blank';
+            document.getElementById('coaches-frame').src = 'about:blank';
             document.getElementById('app-content').classList.add('hidden');
             document.getElementById('login-container').classList.remove('hidden');
           }
