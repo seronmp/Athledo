@@ -209,33 +209,41 @@ body.theme-plus #archive-header {
   box-shadow: none;
 }
 
-/* Viola Plus per la scheda allenatori */
-body.theme-plus #sport .bg-white,
-body.theme-plus #sport select,
-body.theme-plus #sport textarea,
-body.theme-plus #sport input:not([type="checkbox"]) {
+/* Viola Plus per scheda allenatori e portale genitori */
+body.theme-plus :is(#sport, #portal) .bg-white,
+body.theme-plus :is(#sport, #portal) select,
+body.theme-plus :is(#sport, #portal) textarea,
+body.theme-plus :is(#sport, #portal) input:not([type="checkbox"]) {
   background-color: #21172f;
   color: #f4efff;
   color-scheme: dark;
 }
 
-body.theme-plus #sport select,
-body.theme-plus #sport textarea,
-body.theme-plus #sport input:not([type="checkbox"]) {
+body.theme-plus :is(#sport, #portal) select,
+body.theme-plus :is(#sport, #portal) textarea,
+body.theme-plus :is(#sport, #portal) input:not([type="checkbox"]) {
   background-color: #171020;
 }
 
-body.theme-plus #sport .bg-emerald-700,
-body.theme-plus #sport nav .bg-emerald-700 {
+body.theme-plus :is(#sport, #portal) .bg-emerald-700,
+body.theme-plus :is(#sport, #portal) nav .bg-emerald-700 {
   background-color: #6941a5;
   color: #fff;
 }
 
-body.theme-plus #sport .text-emerald-800,
-body.theme-plus #sport .text-emerald-700 {
+body.theme-plus :is(#sport, #portal) .text-emerald-800,
+body.theme-plus :is(#sport, #portal) .text-emerald-700 {
   color: #d8b4fe;
 }
 
-body.theme-plus #sport input[type="checkbox"] {
+body.theme-plus :is(#sport, #portal) input[type="checkbox"] {
   accent-color: #6941a5;
+}
+
+body.theme-plus :is(#sport, #portal) input[type="file"] {
+  color: #f4efff;
+}
+
+body.theme-plus #portal .text-amber-700 {
+  color: #fcd34d;
 }
