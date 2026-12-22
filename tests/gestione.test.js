@@ -76,3 +76,21 @@ test('athlete list shows custom fields next to each athlete and escapes them', (
   assert.ok(html.includes('Trikot bestellt'));
   assert.ok(!html.includes('<img'));
 });
+
+test('a request can be approved by choosing only the team', async () => {
+  const { mount } = require('../gestione.js');
+  const state = { squadre: [{ id: 3, nome: 'U10' }], atleti: [], contenuti: [],
+    richieste: [{ id: 8, nome: 'Test Kind', email: 'e@x.test' }] };
+  const calls = [];
+  const container = { addEventListener() {}, querySelector: () => null, set innerHTML(value) { this.html = value; } };
+  const admin = mount(container, { getLang: () => 'it', code: 'demo', client: { async rpc(name, args) {
+    calls.push([args.p_azione, args.p_dati]);
+    if (args.p_azione === 'atleta') state.atleti = [{ id: 21, nome: args.p_dati.nome, squadra_id: args.p_dati.squadra_id }];
+    return { data: structuredClone(state), error: null };
+  } } });
+  await admin.reload();
+  assert.match(container.html, /<option value="new:3">U10<\/option>/);
+  assert.equal(await admin.approve(8, 'new:3'), true);
+  assert.deepEqual(calls.filter(([action]) => action !== 'elenco'),
+    [['atleta', { nome: 'Test Kind', squadra_id: 3 }], ['approva', { richiesta_id: 8, atleta_id: 21 }]]);
+});
