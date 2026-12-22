@@ -1,0 +1,7 @@
+{
+  "name": "athledo",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  // Richiesto da "wrangler preview" per le anteprime dei rami.
+  "previews": {}
+}

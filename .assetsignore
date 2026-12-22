@@ -1,0 +1,10 @@
+# File del repository che non fanno parte del sito
+.git
+.assetsignore
+wrangler.jsonc
+.wrangler
+node_modules
+tests
+supabase
+*.sql
+.gitignore
