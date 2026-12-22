@@ -14,7 +14,7 @@
       noTeam: 'Nessuna squadra assegnata.', failed: 'Operazione non riuscita. Controllare i dati.',
       conflict: 'Un altro utente ha modificato questo allenamento. I dati sono stati ricaricati.',
       unknown: 'Questa e-mail non ha ancora un account confermato.', saved: 'Salvato.',
-      emailHint: 'facoltativa, per dare l’accesso' },
+      emailHint: 'facoltativa, per dare l’accesso', records: 'Dati compilati dai genitori', show: 'Mostra' },
     de: { trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
       team: 'Mannschaft', date: 'Datum', minutes: 'Minuten', note: 'Notizen', presente: 'Anwesend', assente: 'Abwesend',
       giustificato: 'Entschuldigt', save: 'Speichern', newTraining: 'Neues Training', edit: 'Bearbeiten', remove: 'Löschen',
@@ -28,7 +28,7 @@
       noTeam: 'Keine Mannschaft zugewiesen.', failed: 'Der Vorgang ist fehlgeschlagen. Bitte die Angaben prüfen.',
       conflict: 'Jemand anderes hat dieses Training geändert. Die Daten wurden neu geladen.',
       unknown: 'Für diese E-Mail gibt es noch kein bestätigtes Konto.', saved: 'Gespeichert.',
-      emailHint: 'optional, für den Zugang' }
+      emailHint: 'optional, für den Zugang', records: 'Von Eltern ausgefüllte Daten', show: 'Anzeigen' }
   };
 
   function stats(data, teamId, now) {
@@ -225,6 +225,17 @@
         nodes.push(card(t('heads'), ...data.responsabili.map(r => el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
           text('span', r.email + ' – ' + sectionName(r.sezione_id), 'flex-1'),
           button(t('remove'), () => act('rimuovi_responsabile', { sezione_id: r.sezione_id, user_id: r.user_id }), true)))));
+      }
+      if (admin) {
+        const list = el('div', { className: 'space-y-2' });
+        nodes.push(card(t('records'), button(t('show'), async () => {
+          const { data: rows, error } = await client.rpc('scheda_figlio', { p_codice: code, p_azione: 'associazione', p_dati: {} });
+          if (error) { message.textContent = t('failed'); return; }
+          list.replaceChildren(...(rows.length ? rows.map(r => el('div', { className: 'border-t pt-2 text-sm' },
+            text('p', r.nome + ' · ' + r.squadra, 'font-semibold'),
+            text('p', [r.data_nascita, r.indirizzo, r.telefono, r.contatto_emergenza, r.taglia].filter(Boolean).join(' · '))))
+            : [text('p', t('none'), 'text-sm')]));
+        }), list));
       }
       return nodes;
     }
