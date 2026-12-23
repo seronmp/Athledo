@@ -6,6 +6,7 @@
   <title>Elternportal - Athledo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="theme-plus text-slate-800 font-sans min-h-screen">
@@ -92,6 +93,7 @@
     const client = window.supabase && window.supabase.createClient(url, key, {
       auth: { storageKey: 'athledo-famiglie-auth' }
     });
+    window.AthledoRuoli?.mount(client);
     const login = document.getElementById('login');
     const portal = document.getElementById('portal');
     const message = document.getElementById('message');

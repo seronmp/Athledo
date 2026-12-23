@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SDK di Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
@@ -334,6 +335,7 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { storageKey: 'athledo-certificati-auth' }
     }) : null;
+    window.AthledoRuoli?.mount(supabaseClient);
 
     const API_URL = 'http://localhost:3000/api/buses';
     const TENANT_ID = '57aca40f-9ed3-4890-999a-c37513aedc46';
