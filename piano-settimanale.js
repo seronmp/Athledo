@@ -37,7 +37,7 @@
     return result;
   }
 
-  function mount(container, { client, code, getLang }) {
+  function mount(container, { client, code, getLang, getRole }) {
     container.innerHTML = `
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <h3 data-plan-text="title" class="text-base font-bold"></h3>
@@ -48,6 +48,7 @@
           <label class="text-sm"><span data-plan-text="end"></span><input name="fine" type="time" required class="block w-full p-2 border rounded-lg"></label>
           <label class="text-sm"><span data-plan-text="team"></span><input name="squadra" maxlength="150" required class="block w-full p-2 border rounded-lg"></label>
           <label class="text-sm"><span data-plan-text="facility"></span><input name="struttura" maxlength="150" required class="block w-full p-2 border rounded-lg"></label>
+          <select name="sezione_id" aria-label="Sektion" class="hidden w-full p-2 border rounded-lg"></select>
           <div class="flex items-end gap-2"><button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg"></button>
             <button type="button" data-plan-cancel class="hidden px-4 py-2 border rounded-lg"></button></div>
         </form>
@@ -77,9 +78,15 @@
       return result;
     }
 
+    const fillSection = value => {
+      const select = form.elements.sezione_id;
+      if (select) root.AthledoSektion?.fill(select, getRole?.(), getLang(), value === undefined ? select.value : value);
+    };
+
     function reset() {
       editId = null;
       form.reset();
+      fillSection();
       cancel.classList.add('hidden');
       submit.textContent = t().add;
     }
@@ -101,6 +108,7 @@
         edit.addEventListener('click', () => {
           editId = entry.id;
           for (const name of ['giorno', 'inizio', 'fine', 'squadra', 'struttura']) form.elements[name].value = entry[name];
+          fillSection(entry.sezione_id);
           submit.textContent = t().save;
           cancel.classList.remove('hidden');
           setStatus('');
@@ -131,6 +139,7 @@
         return option;
       }));
       if (selected) select.value = selected;
+      fillSection();
       submit.textContent = editId === null ? t().add : t().save;
       cancel.textContent = t().cancel;
       empty.textContent = t().empty;
@@ -204,6 +213,7 @@
       if (editId !== null) values.id = editId;
       const payload = validate(values);
       if (!payload) { setStatus('invalid'); return; }
+      if (form.elements.sezione_id) payload.sezione_id = form.elements.sezione_id.value;
       mutate('salva', payload);
     });
     cancel.addEventListener('click', () => { reset(); setStatus(''); });

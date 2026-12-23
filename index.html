@@ -9,6 +9,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
+  <style>
+    /* Sektionsleitung: nur die eigenen Bereiche; die Rechte prüft die Datenbank. */
+    body.rolle-sektion nav.dashboard-nav button:not(#tab-coaches):not(#tab-athletes):not(#tab-facilities):not(#tab-fleet),
+    body.rolle-sektion #manage-fields, body.rolle-sektion #parent-link { display: none !important; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
@@ -184,6 +189,7 @@
                 <option value="summer" data-i18n="summer_facility">☀️ Sommer (Sportplatz)</option>
                 <option value="winter" data-i18n="winter_facility">❄️ Winter (Sporthalle)</option>
               </select>
+              <select id="facility-section" aria-label="Sektion" class="hidden w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="schedule_notes">Zeiten / Hinweise</label>
@@ -679,17 +685,25 @@
           p_codice: selectedCode
         }).range(0, 0);
         if (generation !== accessGeneration) return false;
-        if (result.error) throw result.error;
-        document.getElementById('tenant-label').textContent = selectedName;
+        // Sektionsleitungen haben keinen Zugriff auf alle Atteste, wohl aber eine Rolle.
+        // Ohne sektionen-rechte.sql gibt es mio_ruolo nicht: dann gilt wie bisher nur der Hauptadmin.
+        const role = await supabaseClient.rpc('mio_ruolo', { p_codice: selectedCode });
+        if (generation !== accessGeneration) return false;
+        const isSection = role?.data?.ruolo === 'sezione';
+        if (result.error && !isSection) throw result.error;
+        window.athledoRolle = role?.data?.ruolo ? role.data : { ruolo: 'admin', sezioni: [] };
+        document.body?.classList.toggle('rolle-sektion', isSection);
+        document.getElementById('tenant-label').textContent = isSection
+          ? `${selectedName} · ${window.athledoRolle.sezioni.map(s => s.nome).join(', ')}` : selectedName;
         const archive = new URL('archivio-certificati.html', location.href);
         archive.searchParams.set('associazione', selectedCode);
-        document.getElementById('certificates-frame').src = archive.href;
+        document.getElementById('certificates-frame').src = isSection ? 'about:blank' : archive.href;
         const submission = new URL('certificato-mals.html', location.href);
         submission.searchParams.set('associazione', selectedCode);
         document.getElementById('parent-link').href = submission.href;
         if (!window.weeklyPlan && window.AthledoPiano) {
           window.weeklyPlan = window.AthledoPiano.mount(document.getElementById('weekly-plan'), {
-            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang, getRole: () => window.athledoRolle
           });
         } else if (!window.AthledoPiano) {
           console.error('Wochenplan-Modul nicht verfügbar');
@@ -697,7 +711,7 @@
         }
         if (!window.facilitiesManager && window.AthledoStrutture) {
           window.facilitiesManager = window.AthledoStrutture.mount({
-            client: supabaseClient, code: selectedCode, getSeason: () => currentSeason, setSeason, translate
+            client: supabaseClient, code: selectedCode, getSeason: () => currentSeason, setSeason, translate, getRole: () => window.athledoRolle
           });
         } else if (!window.AthledoStrutture) {
           console.error('Sportanlagen-Modul nicht verfügbar');
@@ -708,26 +722,29 @@
             client: supabaseClient, code: selectedCode, getLang: () => currentLang, onChange: syncPortalData
           });
         }
-        if (window.AthledoPagamenti && !window.paymentsAdmin) {
+        if (!isSection && window.AthledoPagamenti && !window.paymentsAdmin) {
           window.paymentsAdmin = window.AthledoPagamenti.mount(document.getElementById('section-payments'), {
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
-        if (window.AthledoPagamenti && !window.treasuryPayments) {
+        if (!isSection && window.AthledoPagamenti && !window.treasuryPayments) {
           window.treasuryPayments = window.AthledoPagamenti.mount(document.getElementById('section-treasury'), {
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
         if (window.AthledoCalendario && !window.fieldCalendar) {
           window.fieldCalendar = window.AthledoCalendario.mount(document.getElementById('field-calendar'), {
-            type: 'campo', client: supabaseClient, code: selectedCode, getLang: () => currentLang
+            type: 'campo', getRole: () => window.athledoRolle, client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
           window.busCalendar = window.AthledoCalendario.mount(document.getElementById('bus-calendar'), {
-            type: 'mezzo', client: supabaseClient, code: selectedCode, getLang: () => currentLang
+            type: 'mezzo', getRole: () => window.athledoRolle, client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
         loginContainer.classList.add('hidden');
         appContent.classList.remove('hidden');
+        window.facilitiesManager?.redraw();
+        window.weeklyPlan?.redraw();
+        if (isSection) switchTab('facilities');
         return true;
       } catch (error) {
         if (generation !== accessGeneration) return false;
@@ -1014,6 +1031,7 @@
     });
    
   </script>
+  <script src="sektion-auswahl.js"></script>
   <script src="piano-settimanale.js"></script>
   <script src="strutture.js"></script>
   <script src="calendario.js"></script>
