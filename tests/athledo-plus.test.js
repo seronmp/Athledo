@@ -90,22 +90,19 @@ test('Plus layout initializes, navigates and switches languages', async () => {
   assert.equal(element('tab-home').attributes['aria-current'], 'page');
   assert.ok(context.document.head.children.some(el => el.tagName === 'style' && el.textContent.includes('.ap-hero')));
   const actions = element('section-home').querySelectorAll('button').filter(button => button.dataset.action);
-  assert.deepEqual(actions.map(button => button.dataset.action), ['events', 'board', 'certificates']);
+  assert.deepEqual(actions.map(button => button.dataset.action), ['coaches', 'board', 'certificates']);
   actions[1].onclick();
   assert.equal(element('section-board').classList.contains('hidden'), false);
   context.switchTab('home');
 
-  context.switchTab('events');
-  assert.equal(element('section-events').classList.contains('hidden'), false);
-  assert.equal(element('section-home').classList.contains('hidden'), true);
   context.setLanguage('it');
-  assert.equal(element('tab-events').textContent, 'Appuntamenti');
-  assert.equal(element('section-events').children[0].children[1].attributes.placeholder, 'Titolo');
+  assert.equal(element('tab-board').textContent, 'Bacheca');
+  assert.equal(element('section-board').children[1].children[1].attributes.placeholder, 'Titolo');
   assert.equal(actions[2].children[1].textContent, 'Certificati medici');
   actions[2].onclick();
   assert.equal(element('section-certificates').classList.contains('hidden'), false);
   context.switchTab('certificates');
-  assert.equal(element('section-events').classList.contains('hidden'), true);
+  assert.equal(element('section-board').classList.contains('hidden'), true);
   assert.equal(element('section-certificates').classList.contains('hidden'), false);
   context.switchTab('payment-links');
   assert.equal(element('section-payment-links').classList.contains('hidden'), false);

@@ -59,6 +59,7 @@
   .ap-btn{border:1px solid var(--ap-line);border-radius:999px;padding:.4rem .9rem;margin:.5rem .4rem 0 0;font-weight:600;font-size:.8rem;display:inline-block;cursor:pointer}
   .ap-btn.on{background:var(--ap-accent);border-color:var(--ap-accent);color:#21112f}
   .ap-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ap-line);margin-top:.5rem;padding-top:.4rem}
+  #tab-fleet,#tab-payments~#tab-treasury{display:none!important}
   :focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
   @media(max-width:700px){.ap-hero{grid-template-columns:1fr}.ap-actions{grid-template-columns:1fr}.ap-action{min-height:0}}
   @media(prefers-reduced-motion:reduce){.ap-action{transition:none}}`;
@@ -73,50 +74,37 @@
   dict.de = dict.de || {};
 
   Object.assign(dict.it, {
-    ap_home: 'Home', ap_events: 'Appuntamenti', ap_board: 'Bacheca',
-    ap_claim: 'Tutta la società, in un unico posto.', ap_next: 'Appuntamenti in evidenza',
-    ap_workspace: 'Il tuo spazio società',
+    ap_home: 'Home', ap_board: 'Bacheca',
+    ap_claim: 'Tutta la società, in un unico posto.', ap_workspace: 'Il tuo spazio società',
     ap_intro: 'Organizza la giornata della società e raggiungi rapidamente le attività più importanti.',
-    ap_open_events: 'Apri appuntamenti', ap_quick_actions: 'Accesso rapido',
-    ap_quick_hint: 'Le attività principali, a portata di mano.',
-    ap_events_description: 'Consulta appuntamenti e presenze.',
-    ap_board_description: 'Leggi e prepara le comunicazioni.',
+    ap_quick_actions: 'Accesso rapido', ap_quick_hint: 'Le attività principali, a portata di mano.',
+    ap_coaches_description: 'Allenamenti, partite, presenze e notizie per i genitori.',
+    ap_board_description: 'Prepara messaggi da condividere su WhatsApp.',
     ap_certificates: 'Certificati medici',
     ap_certificates_description: 'Apri l’archivio riservato della società.',
-    ap_demo_summary: 'Riepilogo dimostrativo: appuntamenti e comunicazioni sono dati di esempio, conservati solo in questo browser.',
+    ap_board_note: 'La bacheca serve per condividere su WhatsApp ed è salvata solo in questo browser. Per informare i genitori nel portale usa Trainer & Sektionen → Notizie.',
     ap_new_event: 'Nuovo appuntamento', ap_new_post: 'Nuova comunicazione', ap_pick: 'Riprendi da Trainer & Sektionen…',
     ap_title: 'Titolo', ap_place: 'Luogo', ap_text: 'Messaggio', ap_add: 'Pubblica',
     ap_yes: 'Presente', ap_no: 'Assente', ap_share: 'Condividi su WhatsApp'
   });
   Object.assign(dict.de, {
-    ap_home: 'Start', ap_events: 'Termine', ap_board: 'Pinnwand',
-    ap_claim: 'Der ganze Verein an einem Ort.', ap_next: 'Termine im Überblick',
-    ap_workspace: 'Dein Vereinsbereich',
+    ap_home: 'Start', ap_board: 'Pinnwand',
+    ap_claim: 'Der ganze Verein an einem Ort.', ap_workspace: 'Dein Vereinsbereich',
     ap_intro: 'Organisiere den Vereinsalltag und erreiche die wichtigsten Aufgaben auf einen Blick.',
-    ap_open_events: 'Termine öffnen', ap_quick_actions: 'Schnellzugriff',
-    ap_quick_hint: 'Die wichtigsten Aufgaben direkt zur Hand.',
-    ap_events_description: 'Termine und Anwesenheiten ansehen.',
-    ap_board_description: 'Mitteilungen lesen und vorbereiten.',
+    ap_quick_actions: 'Schnellzugriff', ap_quick_hint: 'Die wichtigsten Aufgaben direkt zur Hand.',
+    ap_coaches_description: 'Trainings, Spiele, Anwesenheiten und Neuigkeiten für die Eltern.',
+    ap_board_description: 'Mitteilungen zum Teilen über WhatsApp vorbereiten.',
     ap_certificates: 'Ärztliche Atteste',
     ap_certificates_description: 'Das geschützte Vereinsarchiv öffnen.',
-    ap_demo_summary: 'Demo-Übersicht: Termine und Mitteilungen sind Beispieldaten und werden nur in diesem Browser gespeichert.',
+    ap_board_note: 'Die Pinnwand dient zum Teilen über WhatsApp und wird nur in diesem Browser gespeichert. Um Eltern im Portal zu informieren: Trainer & Sektionen → Neuigkeiten.',
     ap_new_event: 'Neuer Termin', ap_new_post: 'Neue Mitteilung', ap_pick: 'Aus Trainer & Sektionen übernehmen…',
     ap_title: 'Titel', ap_place: 'Ort', ap_text: 'Nachricht', ap_add: 'Veröffentlichen',
     ap_yes: 'Dabei', ap_no: 'Abwesend', ap_share: 'Über WhatsApp teilen'
   });
 
   const STORAGE_KEYS = {
-    events: 'athledo_plus_events_v1',
     posts: 'athledo_plus_posts_v1'
   };
-
-  const defaultEvents = [
-    { title: 'Training U17', date: '2026-12-15T18:00', place: 'Gemeindesporthalle', rsvp: {} },
-    { title: 'ASV Mals – FC Obermais', date: '2026-12-19T15:00', place: 'Sportplatz Mals', rsvp: {} }
-  ];
-  const defaultPosts = [
-    { title: 'Ärztliche Atteste / Certificati medici', text: 'Bitte rechtzeitig erneuern. / Rinnovare in tempo.' }
-  ];
 
   function loadJson(key, fallback) {
     try {
@@ -135,9 +123,7 @@
     }
   }
 
-  const players = ['Jonas K.', 'Lukas M.', 'Matthias P.'];
-  const events = loadJson(STORAGE_KEYS.events, defaultEvents);
-  const posts = loadJson(STORAGE_KEYS.posts, defaultPosts);
+  const posts = loadJson(STORAGE_KEYS.posts, []);
 
   const h = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -163,7 +149,7 @@
     href: 'https://wa.me/?text=' + encodeURIComponent(text)
   });
 
-  const mine = ['home', 'events', 'board'];
+  const mine = ['home', 'board'];
   const main = document.querySelector('#app-content main');
   const nav = document.querySelector('#app-content header nav');
   const sections = {};
@@ -180,34 +166,6 @@
       return b;
     }));
   }
-
-  const eventCard = (ev, withRsvp) => {
-    const card = h('div', { className: 'ap-card' },
-      h('h3', {}, ev.title),
-      h('p', { className: 'text-sm' }, `${when(ev.date)} · ${ev.place}`)
-    );
-    if (!withRsvp) return card;
-
-    ev.rsvp = ev.rsvp || {};
-    players.forEach((p) => {
-      const buttons = ['yes', 'no'].map((v) => {
-        const b = T('button', 'ap_' + v, {
-          type: 'button',
-          className: 'ap-btn' + (ev.rsvp[p] === v ? ' on' : '')
-        });
-        b.onclick = () => {
-          ev.rsvp[p] = v;
-          saveJson(STORAGE_KEYS.events, events);
-          render();
-        };
-        return b;
-      });
-      card.append(h('div', { className: 'ap-row' }, h('span', { className: 'text-sm' }, p), h('span', {}, ...buttons)));
-    });
-
-    card.append(share(`${ev.title}\n${when(ev.date)}\n${ev.place}`));
-    return card;
-  };
 
   const form = (heading, fields, onSave) => {
     const inputs = fields.map(([key, type]) => {
@@ -259,12 +217,7 @@
     picker.hidden = !published.length;
   };
 
-  const lists = {
-    home: h('div', { className: 'ap-grid' }),
-    events: h('div', { className: 'ap-grid' }),
-    board: h('div', { className: 'ap-grid' })
-  };
-  const stats = h('div', { className: 'ap-stats' });
+  const lists = { board: h('div', { className: 'ap-grid' }) };
 
   const action = (number, title, description, tab) => {
     const arrow = h('span', {}, '→');
@@ -279,34 +232,21 @@
     return button;
   };
 
-  if (sections.home && sections.events && sections.board) {
+  if (sections.home && sections.board) {
     sections.home.className = 'hidden ap-home';
-    const eventsButton = T('button', 'ap_open_events', { type: 'button', className: 'ap-btn on ap-hero-action' });
-    eventsButton.onclick = () => window.switchTab('events');
     sections.home.append(
       h('div', { className: 'ap-hero' },
         h('div', {}, T('span', 'ap_workspace', { className: 'ap-eyebrow' }),
-          T('h1', 'ap_claim'), T('p', 'ap_intro', { className: 'ap-hero-copy' }), eventsButton),
-        stats
+          T('h1', 'ap_claim'), T('p', 'ap_intro', { className: 'ap-hero-copy' }))
       ),
-      T('p', 'ap_demo_summary', { className: 'ap-home-demo' }),
       h('section', {},
         h('div', { className: 'ap-home-heading' },
           T('h2', 'ap_quick_actions'), T('p', 'ap_quick_hint')),
         h('div', { className: 'ap-actions' },
-          action('01', 'ap_events', 'ap_events_description', 'events'),
+          action('01', 'nav_coaches', 'ap_coaches_description', 'coaches'),
           action('02', 'ap_board', 'ap_board_description', 'board'),
           action('03', 'ap_certificates', 'ap_certificates_description', 'certificates'))
-      ),
-      h('section', {}, h('div', { className: 'ap-home-heading' }, T('h2', 'ap_next')), lists.home)
-    );
-    sections.events.append(
-      form('ap_new_event', [['ap_title', 'text'], ['', 'datetime-local'], ['ap_place', 'text']],
-        ([title, date, place]) => {
-          events.push({ title, date, place, rsvp: {} });
-          saveJson(STORAGE_KEYS.events, events);
-        }),
-      lists.events
+      )
     );
     const postForm = form('ap_new_post', [['ap_title', 'text'], ['ap_text', 'textarea']],
       ([title, text]) => {
@@ -322,7 +262,7 @@
       text.value = [c.descrizione, c.teams.join(', '), c.inizio && when(c.inizio), c.luogo].filter(Boolean).join('\n');
     };
     postForm.insertBefore ? postForm.insertBefore(picker, postForm.inputs[0]) : postForm.append(picker);
-    sections.board.append(postForm, lists.board);
+    sections.board.append(T('p', 'ap_board_note', { className: 'ap-home-demo' }), postForm, lists.board);
   }
 
   function render() {
@@ -330,17 +270,6 @@
       el.placeholder = tFn(el.dataset.i18nPlaceholder);
     });
 
-    const athletesRef = Array.isArray(window.athletes) ? window.athletes : (typeof athletes !== 'undefined' ? athletes : players);
-    const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-
-    stats.replaceChildren(...[
-      [athletesRef.length, 'total_athletes'],
-      [events.length, 'ap_events'],
-      [posts.length, 'ap_board']
-    ].map(([n, key]) => h('div', {}, h('b', {}, String(n)), T('span', key))));
-
-    lists.home.replaceChildren(...sorted.slice(0, 3).map((e) => eventCard(e, false)));
-    lists.events.replaceChildren(...sorted.map((e) => eventCard(e, true)));
     lists.board.replaceChildren(...posts.map((p) => h('div', { className: 'ap-card' },
       h('h3', {}, p.title),
       h('p', { className: 'text-sm' }, p.text),
