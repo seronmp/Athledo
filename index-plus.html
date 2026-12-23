@@ -925,7 +925,7 @@
               ${renderField ? dynamicFields.map(field => renderField(athlete, field, currentLang)).join('') : ''}
             </div>
           </td>
-          <td class="p-4"><span class="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs rounded-full font-semibold">${escapeAttr(teamNames.get(athlete.squadra_id) || '')}</span></td>
+          <td class="p-4"><select data-team-athlete="${escapeAttr(athlete.id)}" aria-label="${escapeAttr(translate('th_team'))}" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">${[...teamNames].map(([id, name]) => `<option value="${escapeAttr(id)}"${id === athlete.squadra_id ? ' selected' : ''}>${escapeAttr(name)}</option>`).join('')}</select></td>
         </tr>`).join('');
     }
 
@@ -938,7 +938,30 @@
       else alert(translate('athlete_add_error'));
     };
 
+    // Hauptmannschaft wechseln; übrige Angaben bleiben unverändert.
+    async function saveAthleteTeam(athleteId, teamId) {
+      const code = new URL(location.href).searchParams.get('associazione');
+      const call = async (p_azione, p_dati) => {
+        const result = await supabaseClient.rpc('gestione_atleti', { p_codice: code, p_azione, p_dati });
+        if (result.error) throw result.error;
+        return result.data;
+      };
+      try {
+        const list = await call('elenco', {});
+        const athlete = (list.atleti || list).find(a => String(a.id) === String(athleteId));
+        await call('salva', { atleta_id: athlete.id, nome: athlete.nome, squadra_id: teamId,
+          squadre_extra: athlete.squadre_extra, taglia: athlete.taglia, taglia_pantaloni: athlete.taglia_pantaloni,
+          ordine_consegnato: athlete.ordine_consegnato, ordine_pagato: athlete.ordine_pagato });
+      } catch (error) {
+        console.error('Mannschaft nicht gespeichert:', error);
+        alert(translate('athlete_add_error'));
+      }
+      await window.familyAdmin.reload();
+    }
+
     window.handleAthleteFieldChange = function(event) {
+      const team = event.target.closest('[data-team-athlete]');
+      if (team && window.familyAdmin) return saveAthleteTeam(team.dataset.teamAthlete, team.value);
       const input = event.target.closest('[data-field]');
       if (!input || !window.familyAdmin) return;
       const value = input.dataset.type === 'checkbox' ? input.checked : String(input.value).slice(0, 200);

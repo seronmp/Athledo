@@ -15,7 +15,7 @@
       noTeam: 'Nessuna squadra assegnata.', failed: 'Operazione non riuscita. Controllare i dati.',
       conflict: 'Un altro utente ha modificato questo allenamento. I dati sono stati ricaricati.',
       unknown: 'Questa e-mail non ha ancora un account confermato.', saved: 'Salvato.',
-      roster: 'Atleti', mainTeam: 'Squadra principale', extraTeams: 'Gioca anche in', shirt: 'Taglia maglia',
+      roster: 'Atleti', chooseTeam: 'Aggiungi squadra…', mainTeam: 'Squadra principale', extraTeams: 'Gioca anche in', shirt: 'Taglia maglia',
       pants: 'Taglia pantaloni', delivered: 'Ordine ricevuto', paid: 'Ordine pagato', parents: 'Genitori collegati',
       unlink: 'Scollega', certificates: 'Certificati', deleteAthlete: 'Elimina atleta',
       confirmAthlete: 'Eliminare atleta, dati, presenze e certificati?',
@@ -35,7 +35,7 @@
       noTeam: 'Keine Mannschaft zugewiesen.', failed: 'Der Vorgang ist fehlgeschlagen. Bitte die Angaben prüfen.',
       conflict: 'Jemand anderes hat dieses Training geändert. Die Daten wurden neu geladen.',
       unknown: 'Für diese E-Mail gibt es noch kein bestätigtes Konto.', saved: 'Gespeichert.',
-      roster: 'Athleten', mainTeam: 'Hauptmannschaft', extraTeams: 'Spielt auch in', shirt: 'Trikotgröße',
+      roster: 'Athleten', chooseTeam: 'Mannschaft hinzufügen…', mainTeam: 'Hauptmannschaft', extraTeams: 'Spielt auch in', shirt: 'Trikotgröße',
       pants: 'Hosengröße', delivered: 'Bestellung erhalten', paid: 'Bestellung bezahlt', parents: 'Verknüpfte Eltern',
       unlink: 'Trennen', certificates: 'Atteste', deleteAthlete: 'Athlet löschen',
       confirmAthlete: 'Athlet mit Daten, Anwesenheiten und Attesten löschen?',
@@ -293,17 +293,22 @@
       return list.map(a => {
         const name = input('text', a.nome, { required: true, maxLength: 150 });
         const main = select(teams, a.squadra_id);
-        const extra = data.squadre.map(s => [s.id, ...check(teamLabel(s), a.squadre_extra.includes(s.id))]);
+        const extra = new Set(a.squadre_extra);
+        const chosen = el('div', { className: 'flex flex-wrap gap-2' });
+        const adder = select([['', t('chooseTeam')], ...teams.filter(([id]) => id !== a.squadra_id)], '');
+        const showExtra = () => chosen.replaceChildren(...teams.filter(([id]) => extra.has(id)).map(([id, label]) =>
+          button(label + ' ✕', () => { extra.delete(id); showExtra(); }, true)));
+        adder.onchange = () => { if (adder.value) extra.add(Number(adder.value)); adder.value = ''; showExtra(); };
+        showExtra();
         const shirt = input('text', a.taglia, { maxLength: 20 });
         const pants = input('text', a.taglia_pantaloni, { maxLength: 20 });
         const [delivered, deliveredRow] = check(t('delivered'), a.ordine_consegnato);
         const [paid, paidRow] = check(t('paid'), a.ordine_pagato);
         const editor = form(a.nome, [field(t('name'), name), field(t('mainTeam'), main), field(t('shirt'), shirt),
           field(t('pants'), pants), deliveredRow, paidRow,
-          el('fieldset', { className: 'sm:col-span-2 flex flex-wrap gap-3' },
-            text('legend', t('extraTeams'), 'text-sm font-medium'), ...extra.map(([, , row]) => row))], t('save'),
+          el('div', { className: 'sm:col-span-2 space-y-2' }, field(t('extraTeams'), adder), chosen)], t('save'),
           () => change('salva', { atleta_id: a.id, nome: name.value, squadra_id: main.value,
-            squadre_extra: extra.filter(([, box_]) => box_.checked).map(([id]) => id),
+            squadre_extra: [...extra],
             taglia: shirt.value, taglia_pantaloni: pants.value,
             ordine_consegnato: delivered.checked, ordine_pagato: paid.checked }));
         const line = (label, action, onclick) => el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
