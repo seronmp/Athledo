@@ -54,6 +54,10 @@ Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 
 Rieseguire lo script riporta la demo allo stato iniziale (tocca solo l'associazione `demo`). Dopo una prova cambiare le password. Se compare "Bitte zuerst alle drei Konten … anlegen", almeno una delle tre e-mail manca in Authentication > Users.
 
+## Superadmin
+
+In [superadmin.sql](superadmin.sql) indicare e-mail e codici delle associazioni, poi eseguirlo. L'account vede in basso a sinistra il selettore Verein / Trainer / Eltern. L'area genitori ha un accesso separato: la prima volta bisogna accedere anche lì, con le stesse credenziali.
+
 ## Cosa resta da fare
 
 - Provare la demo e tutte le pagine sul progetto Supabase reale.

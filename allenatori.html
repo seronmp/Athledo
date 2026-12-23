@@ -6,6 +6,7 @@
   <title>Athledo - Trainer & Sektionen</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
 </head>
 <body class="theme-plus text-slate-800 font-sans min-h-screen p-4">
@@ -38,6 +39,7 @@
   <script>
     const client = window.supabase && window.supabase.createClient('https://qnwtpqwlovdwtjbuqppu.supabase.co',
       'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4', { auth: { storageKey: 'athledo-certificati-auth' } });
+    window.AthledoRuoli?.mount(client);
     const $ = id => document.getElementById(id);
     const code = new URLSearchParams(location.search).get('associazione');
     const valid = code && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code);

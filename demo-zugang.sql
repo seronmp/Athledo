@@ -118,4 +118,12 @@ begin
   insert into archivio_associazioni.piano_settimanale (associazione_id, giorno, inizio, fine, squadra, struttura) values
     (v, 2, '17:00', '18:30', 'U10', 'Sporthalle'), (v, 4, '17:00', '18:30', 'U11', 'Sporthalle'),
     (v, 5, '18:00', '19:30', 'Tennis Jugend', 'Sporthalle');
+
+  -- Superadmin-Konten nach dem Zurücksetzen wieder verknüpfen (falls superadmin.sql genutzt wird)
+  if to_regclass('archivio_associazioni.superadmin') is not null then
+    insert into archivio_associazioni.amministratori (associazione_id, user_id)
+    select v, user_id from archivio_associazioni.superadmin on conflict do nothing;
+    insert into archivio_associazioni.genitori_atleti (associazione_id, user_id, atleta_id)
+    select v, sa.user_id, k from archivio_associazioni.superadmin sa, unnest(array[k1, k2]) k on conflict do nothing;
+  end if;
 end $$;
