@@ -46,14 +46,14 @@
         
         <!-- Navigazione Moduli -->
         <nav class="dashboard-nav order-last w-full flex items-center" aria-label="Dashboard navigation">
-          <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">🏥 Ärztliche Atteste</button>
-          <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_manage">👥 Familienportal</button>
+          <button onclick="switchTab('certificates')" id="tab-certificates" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap" data-i18n="nav_certificates">Ärztliche Atteste</button>
+          <button onclick="switchTab('manage')" id="tab-manage" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_manage">Familienportal</button>
           <button onclick="switchTab('payment-links')" id="tab-payment-links" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_payment_links">Zahlungslinks</button>
-          <button onclick="switchTab('coaches')" id="tab-coaches" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_coaches">🧢 Trainer &amp; Sektionen</button>
-          <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">📋 Anagrafica & Moduli</button>
-          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">🏟️ Campi & Palestre</button>
-          <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">🚌 Gestione Pulmini</button>
-          <button onclick="switchTab('treasury')" id="tab-treasury" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_treasury">💶 Tesoreria & Quote</button>
+          <button onclick="switchTab('coaches')" id="tab-coaches" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap" data-i18n="nav_coaches">Trainer &amp; Sektionen</button>
+          <button onclick="switchTab('athletes')" id="tab-athletes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white" data-i18n="nav_athletes">Anagrafica & Moduli</button>
+          <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">Campi & Palestre</button>
+          <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">Gestione Pulmini</button>
+          <button onclick="switchTab('treasury')" id="tab-treasury" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_treasury">Tesoreria & Quote</button>
         </nav>
 
         <!-- Admin Tools & Lingua -->
@@ -359,10 +359,10 @@
 
     const i18n = {
       it: {
-        nav_certificates: "🏥 Certificati medici",
+        nav_certificates: "Certificati medici",
         nav_payment_links: "Link di pagamento",
-        nav_manage: "👥 Portale famiglie",
-        nav_coaches: "🧢 Allenatori e sezioni",
+        nav_manage: "Portale famiglie",
+        nav_coaches: "Allenatori e sezioni",
         payment_link_title: "Crea link di pagamento (sandbox)",
         payment_link_notice: "Il link è riutilizzabile e non viene associato automaticamente alla quota di un atleta. Non inserire dati personali nella descrizione.",
         payment_link_name: "Descrizione",
@@ -374,10 +374,10 @@
         parent_link_notice: "L'invio funziona solo se è stato abilitato per l'associazione.",
         logout: "Esci",
         demo_notice: "Il piano settimanale e l'elenco strutture vengono salvati per la società. Le altre aree demo contengono dati di esempio; i pulmini sono in sola visualizzazione. Non inserire dati personali reali nelle aree demo.",
-        nav_athletes: "📋 Anagrafica & Moduli",
-        nav_facilities: "🏟️ Campi & Palestre",
-        nav_fleet: "🚌 Gestione Pulmini",
-        nav_treasury: "💶 Tesoreria & Quote",
+        nav_athletes: "Anagrafica & Moduli",
+        nav_facilities: "Campi & Palestre",
+        nav_fleet: "Gestione Pulmini",
+        nav_treasury: "Tesoreria & Quote",
         total_athletes: "Atleti Tesserati",
         expiring_certificates: "Certificati in Scadenza (30 gg)",
         expired_certificates: "Certificati Scaduti",
@@ -527,10 +527,10 @@
         field_already_exists: "Esiste già un campo dinamico con questo nome."
       },
       de: {
-        nav_certificates: "🏥 Ärztliche Atteste",
+        nav_certificates: "Ärztliche Atteste",
         nav_payment_links: "Zahlungslinks",
-        nav_manage: "👥 Familienportal",
-        nav_coaches: "🧢 Trainer & Sektionen",
+        nav_manage: "Familienportal",
+        nav_coaches: "Trainer & Sektionen",
         payment_link_title: "Zahlungslink erstellen (Sandbox)",
         payment_link_notice: "Der Link ist mehrfach nutzbar und wird keiner Athletenquote automatisch zugeordnet. Keine personenbezogenen Daten in die Bezeichnung eingeben.",
         payment_link_name: "Bezeichnung",
@@ -542,10 +542,10 @@
         parent_link_notice: "Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.",
         logout: "Abmelden",
         demo_notice: "Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.",
-        nav_athletes: "📋 Mitglieder & Formulare",
-        nav_facilities: "🏟️ Plätze & Hallen",
-        nav_fleet: "🚌 Kleinbusse Verwaltung",
-        nav_treasury: "💶 Finanzwesen & Beiträge",
+        nav_athletes: "Mitglieder & Formulare",
+        nav_facilities: "Plätze & Hallen",
+        nav_fleet: "Kleinbusse Verwaltung",
+        nav_treasury: "Finanzwesen & Beiträge",
         total_athletes: "Registrierte Athleten",
         expiring_certificates: "Ablaufende Atteste (30 Tage)",
         expired_certificates: "Abgelaufene Atteste",
