@@ -55,7 +55,7 @@
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
   .ap-card{background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:20px;padding:1.25rem;text-align:left}
   .ap-card h3{font-weight:800}
-  .ap-card input,.ap-card textarea{width:100%;border:1px solid var(--ap-line);border-radius:12px;padding:.6rem;margin-top:.5rem}
+  .ap-card input,.ap-card textarea,.ap-card select{width:100%;border:1px solid var(--ap-line);border-radius:12px;padding:.6rem;margin-top:.5rem}
   .ap-btn{border:1px solid var(--ap-line);border-radius:999px;padding:.4rem .9rem;margin:.5rem .4rem 0 0;font-weight:600;font-size:.8rem;display:inline-block;cursor:pointer}
   .ap-btn.on{background:var(--ap-accent);border-color:var(--ap-accent);color:#21112f}
   .ap-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ap-line);margin-top:.5rem;padding-top:.4rem}
@@ -84,7 +84,7 @@
     ap_certificates: 'Certificati medici',
     ap_certificates_description: 'Apri l’archivio riservato della società.',
     ap_demo_summary: 'Riepilogo dimostrativo: appuntamenti e comunicazioni sono dati di esempio, conservati solo in questo browser.',
-    ap_new_event: 'Nuovo appuntamento', ap_new_post: 'Nuova comunicazione',
+    ap_new_event: 'Nuovo appuntamento', ap_new_post: 'Nuova comunicazione', ap_pick: 'Riprendi da Trainer & Sektionen…',
     ap_title: 'Titolo', ap_place: 'Luogo', ap_text: 'Messaggio', ap_add: 'Pubblica',
     ap_yes: 'Presente', ap_no: 'Assente', ap_share: 'Condividi su WhatsApp'
   });
@@ -100,7 +100,7 @@
     ap_certificates: 'Ärztliche Atteste',
     ap_certificates_description: 'Das geschützte Vereinsarchiv öffnen.',
     ap_demo_summary: 'Demo-Übersicht: Termine und Mitteilungen sind Beispieldaten und werden nur in diesem Browser gespeichert.',
-    ap_new_event: 'Neuer Termin', ap_new_post: 'Neue Mitteilung',
+    ap_new_event: 'Neuer Termin', ap_new_post: 'Neue Mitteilung', ap_pick: 'Aus Trainer & Sektionen übernehmen…',
     ap_title: 'Titel', ap_place: 'Ort', ap_text: 'Nachricht', ap_add: 'Veröffentlichen',
     ap_yes: 'Dabei', ap_no: 'Abwesend', ap_share: 'Über WhatsApp teilen'
   });
@@ -220,6 +220,7 @@
       return el;
     });
     const f = h('form', { className: 'ap-card' }, T('h3', heading), ...inputs, T('button', 'ap_add', { className: 'ap-btn on' }));
+    f.inputs = inputs;
     f.onsubmit = (e) => {
       e.preventDefault();
       onSave(inputs.map((i) => i.value));
@@ -227,6 +228,35 @@
       render();
     };
     return f;
+  };
+
+  // Neuigkeiten und Termine aus "Trainer & Sektionen" als Vorlage für die Pinnwand.
+  let picker = null;
+  let published = [];
+  const loadPublished = async () => {
+    const client = typeof supabaseClient === 'undefined' ? null : supabaseClient;
+    const code = new URL(location.href).searchParams?.get('associazione');
+    if (!picker || !client?.rpc || !code) return;
+    try {
+      const { data, error } = await client.rpc('sport_gestione', { p_codice: code, p_azione: 'elenco', p_dati: {} });
+      if (error) throw error;
+      const teams = new Map(data.squadre.map((s) => [s.id, s.nome]));
+      const byId = new Map();
+      data.contenuti
+        .filter((c) => c.tipo !== 'match' || new Date(c.inizio) >= new Date())
+        .forEach((c) => {
+          const entry = byId.get(c.id) || { ...c, teams: [] };
+          entry.teams.push(teams.get(c.squadra_id));
+          byId.set(c.id, entry);
+        });
+      published = [...byId.values()];
+    } catch (error) {
+      published = [];
+    }
+    const first = T('option', 'ap_pick', { value: '' });
+    picker.replaceChildren(first, ...published.map((c, i) => h('option', { value: String(i) },
+      [c.titolo, c.teams.join(', '), c.inizio ? when(c.inizio) : ''].filter(Boolean).join(' · '))));
+    picker.hidden = !published.length;
   };
 
   const lists = {
@@ -278,14 +308,21 @@
         }),
       lists.events
     );
-    sections.board.append(
-      form('ap_new_post', [['ap_title', 'text'], ['ap_text', 'textarea']],
-        ([title, text]) => {
-          posts.unshift({ title, text });
-          saveJson(STORAGE_KEYS.posts, posts);
-        }),
-      lists.board
-    );
+    const postForm = form('ap_new_post', [['ap_title', 'text'], ['ap_text', 'textarea']],
+      ([title, text]) => {
+        posts.unshift({ title, text });
+        saveJson(STORAGE_KEYS.posts, posts);
+      });
+    picker = h('select', { hidden: true });
+    picker.onchange = () => {
+      const c = published[picker.value];
+      if (picker.value === '' || !c) return;
+      const [title, text] = postForm.inputs;
+      title.value = c.titolo;
+      text.value = [c.descrizione, c.teams.join(', '), c.inizio && when(c.inizio), c.luogo].filter(Boolean).join('\n');
+    };
+    postForm.insertBefore ? postForm.insertBefore(picker, postForm.inputs[0]) : postForm.append(picker);
+    sections.board.append(postForm, lists.board);
   }
 
   function render() {
@@ -322,6 +359,7 @@
       document.getElementById('demo-notice')?.classList.remove('hidden');
       document.getElementById('manage-fields')?.classList.add('hidden');
       render();
+      if (tab === 'board') loadPublished();
     } else {
       baseSwitch(tab);
     }
