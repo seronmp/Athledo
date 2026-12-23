@@ -293,6 +293,10 @@ Eseguire [scheda-figlio.sql](scheda-figlio.sql) nel SQL Editor. Il genitore appr
 
 `classifiche.sql` aggiunge la classifica per squadra. I dati sono una fotografia importata a mano e non si aggiornano da soli.
 
+## Dati delle associazioni
+
+`testi-associazione.sql` permette agli amministratori di inserire dati e testi propri (`verein-bearbeiten.html?associazione=…`); la pagina pubblica è `verein.html?associazione=…`.
+
 ## Gestione atleti
 
 Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamenti.sql`, `sezioni-allenatori.sql`, `scheda-figlio.sql`, `gestione-atleti.sql`.

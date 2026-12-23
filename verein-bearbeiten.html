@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vereinsangaben bearbeiten - Athledo</title>
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+<a class="logo" href="./">athle<b>do</b></a>
+<h1>Vereinsangaben · Dati dell’associazione</h1>
+<p>Diese Angaben sind öffentlich sichtbar. / Questi dati sono pubblici.</p>
+<p id="message" role="status"></p>
+<form id="verein-form" hidden>
+<label>Name des Vereins / Nome<input name="nome" maxlength="300"></label>
+<label>Anschrift / Indirizzo<input name="indirizzo" maxlength="300"></label>
+<label>Steuernummer / Codice fiscale<input name="codice_fiscale" maxlength="300"></label>
+<label>E-Mail<input name="email" maxlength="300"></label>
+<label>PEC<input name="pec" maxlength="300"></label>
+<label>Gesetzliche Vertretung / Legale rappresentante<input name="rappresentante" maxlength="300"></label>
+<label>Datenschutzhinweise (Deutsch)<textarea name="privacy_de" rows="10" maxlength="20000"></textarea></label>
+<label>Informativa privacy (italiano)<textarea name="privacy_it" rows="10" maxlength="20000"></textarea></label>
+<label>Beiträge, Rücktritt, Erstattung (Deutsch)<textarea name="quote_de" rows="10" maxlength="20000"></textarea></label>
+<label>Quote, recesso, rimborsi (italiano)<textarea name="quote_it" rows="10" maxlength="20000"></textarea></label>
+<button>Speichern / Salva</button>
+</form>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="verein.js"></script>
+</body>
+</html>

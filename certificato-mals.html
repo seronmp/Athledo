@@ -101,6 +101,7 @@
   <script>
     if (new URLSearchParams(location.search).get('tema') === 'plus') document.body.classList.add('theme-plus');
   </script>
-<footer style="text-align:center;font-size:.8rem;margin:2rem 1rem;opacity:.8"><a href="impressum.html">Impressum</a> · <a href="privacy.html">Datenschutz · Privacy</a> · <a href="agb.html">AGB</a> · <a href="kontakt.html">Kontakt</a></footer>
+<footer style="text-align:center;font-size:.8rem;margin:2rem 1rem;opacity:.8"><a href="impressum.html">Impressum</a> · <a href="privacy.html">Datenschutz · Privacy</a> · <a href="agb.html">AGB</a> · <a href="kontakt.html">Kontakt</a> · <a href="verein.html" data-verein-link>Mein Verein · La mia associazione</a></footer>
+<script>document.querySelector('[data-verein-link]').href = 'verein.html' + location.search;</script>
 </body>
 </html>

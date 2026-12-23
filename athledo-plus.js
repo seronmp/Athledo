@@ -397,6 +397,7 @@
           <a class="underline" href="privacy.html">${de ? 'Datenschutz' : 'Privacy'}</a>
           <a class="underline" href="agb.html">${de ? 'AGB' : 'Condizioni generali'}</a>
           <a class="underline" href="kontakt.html">${de ? 'Kontakt' : 'Contatti'}</a>
+          <a class="underline" href="verein.html${location.search || ''}">${de ? 'Vereinsangaben' : 'Dati dell’associazione'}</a>
           <a class="underline" href="impressum.html">${de ? 'Impressum' : 'Note legali'}</a>
           <a class="underline" href="mailto:${dati.email}">${dati.email}</a>
         </nav>
