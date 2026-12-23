@@ -144,6 +144,16 @@ test('export downloads only when both sources and the authenticated session succ
   assert.equal(downloaded, '');
 });
 
+test('only Stripe payment links are accepted for parents', () => {
+  const { parsePayLink } = require('../pagamenti.js');
+  assert.equal(parsePayLink(' https://buy.stripe.com/test_abc123 '), 'https://buy.stripe.com/test_abc123');
+  assert.equal(parsePayLink(''), '');
+  assert.equal(parsePayLink('https://buy.stripe.com.evil.example/x'), null);
+  assert.equal(parsePayLink('javascript:alert(1)'), null);
+  const html = render({ quote: [{ id: 1, titolo: 'U10', importo_centesimi: 15000, link: 'https://buy.stripe.com/x', dovute: [] }] }, [], 'de');
+  assert.ok(html.includes('value="https://buy.stripe.com/x"'));
+});
+
 test('a season fee carries the team to move to after payment', () => {
   const payload = buildFeePayload({ titolo: 'U11', importo: '50', squadra_id: '1', squadra_dopo_id: '2' });
   assert.equal(payload.squadra_dopo_id, 2);

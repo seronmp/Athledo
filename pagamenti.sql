@@ -37,6 +37,11 @@ alter table archivio_associazioni.quote
   add column if not exists squadra_id bigint references archivio_associazioni.squadre(id) on delete set null,
   add column if not exists squadra_dopo_id bigint references archivio_associazioni.squadre(id) on delete set null;
 
+-- Link di pagamento Stripe mostrato ai genitori della quota. La conferma del pagamento resta manuale.
+alter table archivio_associazioni.quote
+  add column if not exists link_pagamento text
+  check (link_pagamento ~ '^https://buy\.stripe\.com/[A-Za-z0-9_]+$');
+
 create or replace function archivio_associazioni.assegna_squadra_dopo_pagamento()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -103,6 +108,7 @@ begin
       'quote', coalesce((
         select jsonb_agg(jsonb_build_object(
           'id', q.id, 'titolo', q.titolo, 'importo_centesimi', q.importo_centesimi, 'scadenza', q.scadenza,
+          'link', q.link_pagamento,
           'dovute', coalesce((
             select jsonb_agg(jsonb_build_object(
               'id', d.id, 'atleta', t.nome, 'stato', d.stato, 'metodo', d.metodo,
@@ -137,6 +143,10 @@ begin
     where t.associazione_id = v_associazione and i.squadra_id = v_squadra;
     get diagnostics v_righe = row_count;
     if v_righe = 0 then raise exception 'Nessun atleta nella squadra'; end if;
+  elsif p_azione = 'link' then
+    update archivio_associazioni.quote set link_pagamento = nullif(trim(p_dati->>'link'), '')
+    where id = (p_dati->>'id')::bigint and associazione_id = v_associazione;
+    if not found then raise exception 'Quota non disponibile'; end if;
   elsif p_azione = 'segna_pagato' then
     update archivio_associazioni.quote_dovute
     set stato = 'paid', metodo = 'manual', pagato_il = now()
@@ -176,7 +186,8 @@ begin
     'dovute', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', d.id, 'titolo', q.titolo, 'importo_centesimi', q.importo_centesimi, 'scadenza', q.scadenza,
-        'atleta', t.nome, 'stato', d.stato, 'pagato_il', d.pagato_il
+        'atleta', t.nome, 'stato', d.stato, 'pagato_il', d.pagato_il,
+        'link', case when d.stato = 'open' then q.link_pagamento end
       ) order by (d.stato = 'paid'), q.scadenza nulls last, d.id)
       from archivio_associazioni.quote_dovute d
       join archivio_associazioni.quote q on q.id = d.quota_id and q.associazione_id = d.associazione_id
