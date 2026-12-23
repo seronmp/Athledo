@@ -8,11 +8,11 @@ Stato al 23.12.2026: **fase di prova**. Usare solo dati fittizi (vedi "Prima del
 
 | Per chi | Pagina | Funzioni | Lingue |
 |---|---|---|---|
-| Associazione | [index.html](index.html) | Atleti, certificati, portale famiglie, quote, piano settimanale, strutture, messaggi WhatsApp | DE, IT |
+| Associazione | [index.html](index.html) | Atleti, certificati, portale famiglie, quote, piano settimanale, strutture, calendario campi e pulmini, permessi per sezione, messaggi WhatsApp | DE, IT |
 | Allenatori e sezioni | [allenatori.html](allenatori.html) | Sezioni, squadre, allenamenti e presenze, partite, convocati, risultati, statistiche, notizie | DE, IT |
 | Genitori | [famiglie.html](famiglie.html) | Notizie, appuntamenti, partite, quote, dati e certificato del figlio | DE |
 
-Indirizzo: `https://seronmp.github.io/Athledo/` seguito da pagina e `?associazione=CODICE`.
+Indirizzo: `https://athledo.seron-app.com/` seguito da pagina e `?associazione=CODICE`.
 
 ## Cosa abbiamo fatto
 
@@ -25,17 +25,63 @@ Indirizzo: `https://seronmp.github.io/Athledo/` seguito da pagina e `?associazio
 - **Aspetto:** colori viola, icone nel menu, logo testuale "athledo", icone dell'app "do".
 - **Testi legali:** bozze di impressum, privacy, AGB, contratto di trattamento (AVV) e contatti.
 - **Dati delle associazioni:** ogni associazione inserisce i propri dati e testi ([verein.html](verein.html), [verein-bearbeiten.html](verein-bearbeiten.html)).
-- **Pulizia:** tolte le schede dimostrative (appuntamenti locali, pulmini, pagamenti doppi), i dati inventati e i testi fissi "SPG"; i contatori dei certificati sono calcolati dagli atleti.
+- **Pulizia:** tolte le schede dimostrative (appuntamenti locali, vecchia scheda pulmini non funzionante, pagamenti doppi), i dati inventati e i testi fissi "SPG"; i contatori dei certificati sono calcolati dagli atleti.
+- **Calendario:** vista settimanale e mensile per campi e pulmini, pulmini salvati nel database.
+- **Permessi per sezione:** ogni responsabile di sezione vede solo il proprio comparto.
 - **Accesso demo:** [demo-zugang.sql](demo-zugang.sql).
 - **Materiale di presentazione:** PDF delle funzioni in tedesco (fuori dal repository) e presentazione DE/IT nel repository `seronmp/www.seron-app.com`.
 
 ## Calendario campi e pulmini
 
-Nelle schede delle strutture e dei pulmini, vista settimanale e mensile; cliccando su un giorno o un'ora si inserisce. Il calendario campi mostra anche il piano settimanale. Due inserimenti sovrapposti sulla stessa risorsa vengono rifiutati. Solo per amministratori.
+- **Dove:** dashboard, schede delle strutture sportive e dei pulmini.
+- **Viste:** settimana e mese, con filtro per singolo campo o pulmino.
+- **Inserimento:** clic su un'ora o un giorno (oppure "+ Eintragen"): risorsa, titolo, data, orario, note; per i pulmini anche l'autista. Clic su un inserimento per modificarlo o eliminarlo.
+- **Pulmini:** si aggiungono con "+ Kleinbus" (nome, targa, posti).
+- **Piano settimanale:** compare nel calendario campi con bordo tratteggiato, se il nome del campo coincide con quello della struttura. Prenotando sopra un allenamento viene chiesta conferma.
+- **Sovrapposizioni:** due prenotazioni sullo stesso campo o pulmino vengono rifiutate.
+- Visibile agli amministratori e ai responsabili di sezione, non ad allenatori e genitori.
 
 ## Permessi per sezione
 
-Il responsabile di sezione (nominato in "Trainer & Sektionen") vede nella dashboard solo allenatori, atleti, campi, piano settimanale, calendario e pulmini della propria sezione. Campi e pulmini senza sezione sono comuni: tutti li vedono e li prenotano, solo l'amministratore principale li modifica. Quote, tesoreria, certificati, richieste dei genitori e testi restano all'amministratore principale. Se si riesegue uno script precedente, rieseguire `sektionen-rechte.sql`.
+| | Responsabile di sezione | Amministratore principale |
+|---|---|---|
+| Atleti, squadre, allenatori | solo la sua sezione | tutti |
+| Campi, piano settimanale, pulmini, calendario | la sua sezione e quelli comuni | tutti |
+| Quote, tesoreria, archivio certificati, richieste dei genitori, testi | no | sì |
+
+- Campi e pulmini **senza sezione sono comuni**: tutti li vedono e li prenotano, solo l'amministratore principale li modifica.
+- Delle prenotazioni altrui su risorse comuni si vedono orario e titolo, non note e autista.
+- Un atleta iscritto in due sezioni compare a entrambi i responsabili; solo l'amministratore principale può eliminarlo o scollegare i genitori.
+- Il controllo avviene nel database, non solo nella pagina.
+
+## Società con più sezioni (esempio ASV Mals)
+
+SPG Obervinschgau (`spg-obervinschgau`) è una comunità di gioco per il calcio; ASV Mals (`asv-mals`) è una società con più sezioni. Restano due associazioni separate: non inserire gli stessi giocatori in entrambe.
+
+1. Eseguire gli script nell'ordine indicato sotto, fino a `sektionen-rechte.sql`.
+2. In Supabase, Authentication > Users, creare un account confermato per l'amministratore principale e per ogni responsabile.
+3. Nel SQL Editor, sostituendo l'e-mail (togliere `'Fußball',` se il calcio resta nella SPG):
+
+   ```sql
+   insert into archivio_associazioni.amministratori (associazione_id, user_id)
+   select a.id, u.id
+   from archivio_associazioni.associazioni a, auth.users u
+   where a.codice = 'asv-mals' and lower(u.email) = lower('LA-TUA-EMAIL')
+   on conflict do nothing;
+
+   insert into archivio_associazioni.sezioni (associazione_id, nome)
+   select a.id, s
+   from archivio_associazioni.associazioni a,
+        unnest(array['Fußball','Tennis','Badminton','Yosekan Budo']) s
+   where a.codice = 'asv-mals'
+   on conflict do nothing;
+   ```
+
+4. Aprire `https://athledo.seron-app.com/?associazione=asv-mals` con l'account principale, scheda "Trainer & Sektionen": con "Neue Mannschaft" creare le squadre nelle sezioni, sotto "Sektionsleiter" assegnare i responsabili tramite e-mail.
+5. Assegnare la sezione a campi, pulmini e allenamenti del piano (le voci senza sezione restano comuni; i vecchi allenamenti non compaiono nell'elenco del responsabile finché non sono assegnati).
+6. Il responsabile entra dallo stesso indirizzo con il proprio account e vede in alto il nome della sezione. Per provare, usare una finestra privata e un'e-mail diversa da quella dell'amministratore principale.
+
+Fino all'autorizzazione scritta dell'associazione usare solo nomi inventati.
 
 ## Database: ordine degli script
 
@@ -75,6 +121,9 @@ In [superadmin.sql](superadmin.sql) indicare e-mail e codici delle associazioni,
 - Sicurezza: MFA per gli amministratori, cancellazione automatica dei certificati scaduti, backup, script e font ospitati in proprio, verifica indipendente.
 - Decidere un solo punto per pubblicare le notizie ("Familienportal" oppure "Trainer & Sektionen").
 - La bacheca è salvata solo nel browser.
+- Calendario anche per allenatori e genitori (oggi solo amministratori e responsabili).
+- Quote separate per sezione (oggi solo l'amministratore principale).
+- Richieste dei genitori gestite anche dai responsabili di sezione.
 - Pagamenti: conferma automatica, ricevute, rimborsi.
 - Registrazione autonoma di nuove associazioni.
 - Notifiche ai genitori, risposta presente/assente, portale genitori anche in italiano.
@@ -97,13 +146,13 @@ Il genitore deve inserire la data di scadenza riportata sul certificato; l'archi
 
 L'amministratore accede alla [dashboard](index.html) tramite il link dedicato alla propria associazione e usa l'account Supabase autorizzato per quella associazione. La schermata di login non mostra un elenco di associazioni; il link stabilisce il contesto e la dashboard verifica comunque il permesso prima di mostrare l'interfaccia. L'archivio incorporato condivide la sessione e continua a verificare i permessi sul server per elenco e download.
 
-Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Senza il parametro la dashboard non consente l'accesso.
+La dashboard è la pagina principale, `https://athledo.seron-app.com/?associazione=CODICE`; la stessa versione resta disponibile anche su GitHub Pages. Senza il parametro la dashboard non consente l'accesso.
 
 Nella scheda "Beiträge" segnare una quota come pagata registra il pagamento manuale. Il CSV esporta le quote pagate e, se configurate, le sessioni Stripe pagate tramite link. Riporta importi lordi, non riconcilia rimborsi o commissioni e usa la data di creazione del checkout; verificare i movimenti in Stripe.
 
 ### Piano settimanale e messaggio WhatsApp
 
-Eseguire [piano-settimanale.sql](piano-settimanale.sql) e [strutture.sql](strutture.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Nella scheda Campi e palestre, gli amministratori autorizzati possono aggiungere, modificare ed eliminare allenamenti ricorrenti per giorno, orario, squadra e struttura; il piano viene condiviso solo con gli amministratori della stessa associazione. L'orario di fine deve essere successivo all'inizio nello stesso giorno; non è previsto il controllo delle sovrapposizioni. Anche le strutture, distinte tra estive e invernali, sono condivise solo con gli amministratori della stessa associazione. La lista è indipendente dal piano settimanale e dal selettore WhatsApp: rinominare o eliminare una struttura non aggiorna il piano esistente.
+Eseguire [piano-settimanale.sql](piano-settimanale.sql) e [strutture.sql](strutture.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Nella scheda Campi e palestre, gli amministratori autorizzati possono aggiungere, modificare ed eliminare allenamenti ricorrenti per giorno, orario, squadra e struttura; il piano è visibile agli amministratori dell'associazione e, per la propria sezione, ai responsabili. L'orario di fine deve essere successivo all'inizio nello stesso giorno; non è previsto il controllo delle sovrapposizioni. Le strutture, distinte tra estive e invernali, seguono le regole dei permessi per sezione. La lista è indipendente dal piano settimanale e dal selettore WhatsApp: rinominare o eliminare una struttura non aggiorna il piano esistente.
 
 Per WhatsApp, compilare squadra, struttura e orario e generare l'anteprima. Il testo può essere modificato prima di aprire WhatsApp; l'invio va confermato lì. Il messaggio non viene salvato nel piano.
 
@@ -127,8 +176,8 @@ Per WhatsApp, compilare squadra, struttura e orario e generare l'anteprima. Il t
    Sostituire l'UUID con quello reale. Verificare che sia stata inserita una riga nella tabella amministratori: se il codice non esiste, la `select` non inserisce nulla. Per revocare l'accesso, eliminare la relativa riga. Non usare la chiave service role nelle pagine web.
 3. I link includono il codice dell'associazione; ad esempio, per SPG Obervinschgau:
 
-   - Invio: `https://seronmp.github.io/Athledo/certificato-mals.html?associazione=spg-obervinschgau`
-   - Archivio: `https://seronmp.github.io/Athledo/archivio-certificati.html?associazione=spg-obervinschgau`
+   - Invio: `https://athledo.seron-app.com/certificato-mals.html?associazione=spg-obervinschgau`
+   - Archivio: `https://athledo.seron-app.com/archivio-certificati.html?associazione=spg-obervinschgau`
 
    Per un'altra associazione usare il suo codice esatto nei due link. Il codice non è una password: i permessi sono verificati da Supabase. Senza codice valido le pagine non consentono l'invio o l'accesso.
 
@@ -167,7 +216,7 @@ L'endpoint di invio è pubblico: predisporre protezioni contro abuso e caricamen
 
 ## Portale famiglie
 
-Il [portale per i genitori](famiglie.html) è in tedesco e usa il link con il codice dell'associazione: `https://seronmp.github.io/Athledo/famiglie.html?associazione=spg-obervinschgau` (su Cloudflare `/athledo/famiglie?associazione=CODICE`). I genitori creano un account (o accedono), inviano la richiesta per il proprio figlio e, dopo l'approvazione dell'associazione, vedono comunicazioni, appuntamenti e partite della squadra del figlio, con i convocati.
+Il [portale per i genitori](famiglie.html) è in tedesco e usa il link con il codice dell'associazione: `https://athledo.seron-app.com/famiglie.html?associazione=spg-obervinschgau`. I genitori creano un account (o accedono), inviano la richiesta per il proprio figlio e, dopo l'approvazione dell'associazione, vedono comunicazioni, appuntamenti e partite della squadra del figlio, con i convocati.
 
 Configurazione: eseguire [portale-famiglie.sql](portale-famiglie.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Squadre, atleti, approvazioni delle richieste, comunicazioni, appuntamenti e partite (con convocati) si gestiscono dalla scheda "Familienportal" della [dashboard](index.html), implementata in [gestione.js](gestione.js). In alternativa, si possono inserire dal SQL Editor, ad esempio:
 
@@ -308,7 +357,7 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 
 1. Nel SQL Editor eseguire [sezioni-allenatori.sql](sezioni-allenatori.sql) dopo [associazioni.sql](associazioni.sql) e [portale-famiglie.sql](portale-famiglie.sql).
 2. Pagina: `allenatori.html?associazione=CODICE`, anche come scheda della dashboard.
-3. Ruoli: l'amministratore dell'associazione gestisce tutto; il responsabile di sezione solo le squadre della sua sezione; l'allenatore solo le squadre assegnate (allenamenti, presenze, risultati, convocati). Responsabili e allenatori si registrano prima su quella pagina e confermano l'e-mail, poi vengono collegati tramite e-mail.
+3. Ruoli: l'amministratore dell'associazione gestisce tutto; il responsabile di sezione solo le squadre della sua sezione (anche nella dashboard, vedi "Permessi per sezione"); l'allenatore solo le squadre assegnate (allenamenti, presenze, risultati, convocati). Responsabili e allenatori si registrano prima su quella pagina e confermano l'e-mail, poi vengono collegati tramite e-mail.
 4. I nomi delle squadre sono unici per associazione (per esempio "U10 Calcio", "U10 Tennis").
 
 Test SQL (su un database di prova con lo schema `auth` simulato): `psql -f tests/sezioni-allenatori.test.sql`.
@@ -330,6 +379,6 @@ Eseguire [scheda-figlio.sql](scheda-figlio.sql) nel SQL Editor. Il genitore appr
 
 Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamenti.sql`, `sezioni-allenatori.sql`, `scheda-figlio.sql`, `gestione-atleti.sql`.
 
-- Scheda "Atleti" (solo amministratori): taglie, ordine ricevuto/pagato, squadra principale e squadre aggiuntive, correzione di inserimenti errati. Un atleta con pagamenti non si elimina.
+- Scheda "Atleti" (amministratori; responsabili di sezione solo per i propri atleti): taglie, ordine ricevuto/pagato, squadra principale e squadre aggiuntive, correzione di inserimenti errati. Un atleta con pagamenti non si elimina.
 - A ogni quota si può associare un link `https://buy.stripe.com/…`: i genitori interessati vedono "Jetzt bezahlen". L'incasso si controlla su Stripe e la quota si segna pagata a mano.
 - Una quota può indicare la "squadra dopo il pagamento": quando la quota risulta pagata, l'atleta passa automaticamente in quella squadra.
