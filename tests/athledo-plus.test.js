@@ -178,3 +178,9 @@ test('Plus dashboard checks the authenticated association administrator', async 
   assert.equal(paymentMounts[0].container, element('section-treasury'));
   assert.equal(paymentMounts[0].options.code, 'club');
 });
+
+test('the board form takes over news written in Trainer & Sektionen', async () => {
+  const source = fs.readFileSync('athledo-plus.js', 'utf8');
+  assert.match(source, /rpc\('sport_gestione', \{ p_codice: code, p_azione: 'elenco'/);
+  assert.match(source, /if \(tab === 'board'\) loadPublished\(\)/);
+});
