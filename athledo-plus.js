@@ -59,7 +59,7 @@
   .ap-btn{border:1px solid var(--ap-line);border-radius:999px;padding:.4rem .9rem;margin:.5rem .4rem 0 0;font-weight:600;font-size:.8rem;display:inline-block;cursor:pointer}
   .ap-btn.on{background:var(--ap-accent);border-color:var(--ap-accent);color:#21112f}
   .ap-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ap-line);margin-top:.5rem;padding-top:.4rem}
-  #tab-fleet,#tab-payments~#tab-treasury{display:none!important}
+  #tab-payments~#tab-treasury{display:none!important}
   :focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
   @media(max-width:700px){.ap-hero{grid-template-columns:1fr}.ap-actions{grid-template-columns:1fr}.ap-action{min-height:0}}
   @media(prefers-reduced-motion:reduce){.ap-action{transition:none}}`;
