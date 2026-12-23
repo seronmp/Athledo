@@ -247,3 +247,26 @@ body.theme-plus :is(#sport, #portal) input[type="file"] {
 body.theme-plus #portal .text-amber-700 {
   color: #fcd34d;
 }
+
+/* Kleines Fußballfeld für Spielergebnisse */
+.ap-pitch{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:13rem;margin:.75rem 0;
+  border-radius:.75rem;overflow:hidden;color:#fff;border:6px solid #14532d;
+  background:repeating-linear-gradient(90deg,#15803d 0 10%,#168a42 10% 20%)}
+.ap-pitch::before{content:"";position:absolute;inset:.5rem;border:2px solid rgba(255,255,255,.7);pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.7)) center/2px 100% no-repeat,
+  radial-gradient(circle,transparent 2.6rem,rgba(255,255,255,.7) 2.65rem 2.75rem,transparent 2.8rem),
+  linear-gradient(#fff,#fff) left center/0 0 no-repeat}
+.ap-pitch::after{content:"";position:absolute;top:25%;bottom:25%;left:.5rem;right:.5rem;pointer-events:none;
+  border-block:2px solid rgba(255,255,255,.7);
+  -webkit-mask:linear-gradient(90deg,#000 0 12%,transparent 12% 88%,#000 88%);mask:linear-gradient(90deg,#000 0 12%,transparent 12% 88%,#000 88%)}
+.ap-side{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;
+  margin:1rem 1.25rem;padding:.6rem .4rem;border-radius:.75rem;background:rgba(5,46,22,.78);border:3px solid transparent}
+.ap-goals{font-size:2.5rem;line-height:1;font-weight:800}
+.ap-team{font-size:.85rem;font-weight:700;overflow-wrap:anywhere}
+.ap-winner{border-color:#facc15;box-shadow:0 0 18px rgba(250,204,21,.75)}
+.ap-winner .ap-goals{color:#facc15}
+.ap-loser{opacity:.72}
+.ap-badge{font-size:.75rem;font-weight:800;background:#facc15;color:#1f2937;border-radius:999px;padding:.1rem .6rem}
+.ap-draw{position:absolute;z-index:2;bottom:.75rem;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-size:.75rem;font-weight:800;background:#fff;color:#1f2937;border-radius:999px;padding:.1rem .7rem}
+@media (max-width:480px){.ap-side{margin:1rem .7rem;padding:.6rem .2rem}.ap-team{font-size:.7rem}}
