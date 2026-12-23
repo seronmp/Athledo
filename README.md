@@ -1,20 +1,73 @@
 # Athledo
-Application for Sports clubs
 
-## Prova la piattaforma
+Software per associazioni sportive con portale per i genitori, di seron srl (Malles Venosta).
 
-Il sito pubblicato è su GitHub Pages:
+Stato al 23.12.2026: **fase di prova**. Usare solo dati fittizi (vedi "Prima dell'uso con dati reali").
 
-- [Dashboard SPG Obervinschgau](https://seronmp.github.io/Athledo/?associazione=spg-obervinschgau)
-- [Invio certificato per SPG Obervinschgau](https://seronmp.github.io/Athledo/certificato-mals.html?associazione=spg-obervinschgau)
-- [Archivio certificati per SPG Obervinschgau](https://seronmp.github.io/Athledo/archivio-certificati.html?associazione=spg-obervinschgau)
-- [Portale famiglie per SPG Obervinschgau](https://seronmp.github.io/Athledo/famiglie.html?associazione=spg-obervinschgau)
+## Cosa fa
 
-L'archivio richiede un account autorizzato per l'associazione. L'invio pubblico è disabilitato finché l'associazione non lo attiva. Usa solo dati fittizi per le prove.
+| Per chi | Pagina | Funzioni | Lingue |
+|---|---|---|---|
+| Associazione | [index.html](index.html) | Atleti, certificati, portale famiglie, quote, piano settimanale, strutture, messaggi WhatsApp | DE, IT |
+| Allenatori e sezioni | [allenatori.html](allenatori.html) | Sezioni, squadre, allenamenti e presenze, partite, convocati, risultati, statistiche, notizie | DE, IT |
+| Genitori | [famiglie.html](famiglie.html) | Notizie, appuntamenti, partite, quote, dati e certificato del figlio | DE |
 
-### Anteprima Athledo Plus
+Indirizzo: `https://seronmp.github.io/Athledo/` seguito da pagina e `?associazione=CODICE`.
 
-Per provare il layout Plus in locale, avvia `python3 -m http.server 8000` nella cartella del progetto e apri `http://localhost:8000/index-plus.html?associazione=CODICE`. L'accesso richiede un account amministratore Supabase autorizzato per l'associazione. La Home offre accessi rapidi ad appuntamenti, bacheca e certificati; i suoi contatori e i nuovi moduli sono dimostrativi e i dati sono conservati solo in memoria. Piano settimanale ed elenco strutture sono salvati su Supabase; i pulmini restano in sola visualizzazione. Usare dati fittizi nelle aree demo.
+## Cosa abbiamo fatto
+
+- **Portale genitori:** layout allineato all'area associazioni; richiesta del figlio con approvazione; le notizie di una squadra compaiono ai genitori di quella squadra.
+- **Sezioni e allenatori:** sezioni diverse (calcio, tennis ecc.), ruoli amministratore, responsabile di sezione e allenatore, lavoro in contemporanea.
+- **Atleti:** modifica dei dati, taglie maglia e pantaloni, ordine ricevuto/pagato, più squadre per atleta, cancellazione di inserimenti errati, menu a tendina per la squadra.
+- **Quote:** link di pagamento Stripe per quota; passaggio automatico alla squadra successiva quando la quota risulta pagata.
+- **Partite:** scelta da menu a tendina, piccolo campo da calcio, vincitore evidenziato, classifiche importate. Squadre, partite e classifiche di SPG Obervinschgau preparate come script SQL (fonti VSS, lega, Clava Sports), non incluse nel repository.
+- **Bacheca:** si possono riprendere notizie ed eventi di "Trainer & Sektionen" e condividerli su WhatsApp.
+- **Aspetto:** colori viola, icone nel menu, logo testuale "athledo", icone dell'app "do".
+- **Testi legali:** bozze di impressum, privacy, AGB, contratto di trattamento (AVV) e contatti.
+- **Dati delle associazioni:** ogni associazione inserisce i propri dati e testi ([verein.html](verein.html), [verein-bearbeiten.html](verein-bearbeiten.html)).
+- **Pulizia:** tolte le schede dimostrative (appuntamenti locali, pulmini, pagamenti doppi), i dati inventati e i testi fissi "SPG"; i contatori dei certificati sono calcolati dagli atleti.
+- **Accesso demo:** [demo-zugang.sql](demo-zugang.sql).
+- **Materiale di presentazione:** PDF delle funzioni in tedesco (fuori dal repository) e presentazione DE/IT nel repository `seronmp/www.seron-app.com`.
+
+## Database: ordine degli script
+
+Nel SQL Editor di Supabase, in quest'ordine:
+
+1. `associazioni.sql`
+2. `portale-famiglie.sql`
+3. `sezioni-allenatori.sql`
+4. `pagamenti.sql`
+5. `scheda-figlio.sql`
+6. `gestione-atleti.sql`
+7. `piano-settimanale.sql`
+8. `strutture.sql`
+9. `classifiche.sql`
+10. `testi-associazione.sql`
+
+Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
+
+## Accesso demo
+
+1. In Supabase, Authentication > Users > Add user, creare con "Auto Confirm User": `demo-verein@seron-app.com`, `demo-trainer@seron-app.com`, `demo-eltern@seron-app.com`. Le password non vanno nel repository.
+2. Eseguire [demo-zugang.sql](demo-zugang.sql). Per usare altre e-mail, modificarle all'inizio dello script.
+3. Aprire `index.html`, `allenatori.html` o `famiglie.html` con `?associazione=demo`.
+
+Rieseguire lo script riporta la demo allo stato iniziale (tocca solo l'associazione `demo`). Dopo una prova cambiare le password. Se compare "Bitte zuerst alle drei Konten … anlegen", almeno una delle tre e-mail manca in Authentication > Users.
+
+## Cosa resta da fare
+
+- Provare la demo e tutte le pagine sul progetto Supabase reale.
+- Completare i testi legali (dati societari, prezzi, durata, conservazione, regione dei dati) e farli verificare.
+- Sicurezza: MFA per gli amministratori, cancellazione automatica dei certificati scaduti, backup, script e font ospitati in proprio, verifica indipendente.
+- Decidere un solo punto per pubblicare le notizie ("Familienportal" oppure "Trainer & Sektionen").
+- La bacheca è salvata solo nel browser.
+- Pagamenti: conferma automatica, ricevute, rimborsi.
+- Registrazione autonoma di nuove associazioni.
+- Notifiche ai genitori, risposta presente/assente, portale genitori anche in italiano.
+
+## Test
+
+`node --test tests/*.test.js`. I file `tests/*.test.sql` richiedono un database PostgreSQL di prova con lo schema `auth` simulato.
 
 ## Certificati medici delle associazioni
 
@@ -30,11 +83,9 @@ Il genitore deve inserire la data di scadenza riportata sul certificato; l'archi
 
 L'amministratore accede alla [dashboard](index.html) tramite il link dedicato alla propria associazione e usa l'account Supabase autorizzato per quella associazione. La schermata di login non mostra un elenco di associazioni; il link stabilisce il contesto e la dashboard verifica comunque il permesso prima di mostrare l'interfaccia. L'archivio incorporato condivide la sessione e continua a verificare i permessi sul server per elenco e download.
 
-Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Usare il codice dell'associazione nel link dedicato; senza il parametro la dashboard non consente l'accesso. A parte l'archivio certificati, il portale famiglie, i pagamenti, il piano settimanale e l'elenco strutture, le sezioni sono demo: non inserire dati personali reali. I pulmini sono in sola visualizzazione. Gli utenti della precedente dashboard devono essere associati a un'associazione nella tabella degli amministratori per continuare ad accedere.
+Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Senza il parametro la dashboard non consente l'accesso.
 
-La tesoreria usa le quote salvate su Supabase: segnare una quota come pagata registra il pagamento manuale e aggiorna l'elenco. Il pulsante CSV esporta le quote salvate come pagate (manuali e Stripe) e le sessioni pagate tramite link nell'account Stripe Standard associato, inclusi eventuali link non creati da Athledo.
-
-Il CSV riporta gli importi lordi nella più piccola unità della valuta e, per l'euro, anche come importo decimale; non riconcilia rimborsi o commissioni e usa la data di creazione del checkout Stripe, non la data effettiva del pagamento. Verificare i movimenti nella dashboard Stripe. I link generali non identificano automaticamente l'atleta. L'esportazione richiede entrambi i sistemi configurati e si interrompe se uno non è disponibile, senza scaricare un elenco parziale.
+Nella scheda "Beiträge" segnare una quota come pagata registra il pagamento manuale. Il CSV esporta le quote pagate e, se configurate, le sessioni Stripe pagate tramite link. Riporta importi lordi, non riconcilia rimborsi o commissioni e usa la data di creazione del checkout; verificare i movimenti in Stripe.
 
 ### Piano settimanale e messaggio WhatsApp
 
@@ -233,47 +284,11 @@ Le pagine [famiglie.html](famiglie.html) e [index.html](index.html) caricano [pw
 
 ### Struttura del progetto
 
-- Pagine: [index.html](index.html) (dashboard), [index-plus.html](index-plus.html) (anteprima Plus), [index-v2.html](index-v2.html) (versione precedente), [certificato-mals.html](certificato-mals.html), [archivio-certificati.html](archivio-certificati.html), [famiglie.html](famiglie.html).
-- Script e stile: [gestione.js](gestione.js), [pagamenti.js](pagamenti.js), [stripe-links.js](stripe-links.js), [piano-settimanale.js](piano-settimanale.js), [whatsapp-preview.js](whatsapp-preview.js), [athledo-plus.js](athledo-plus.js), [pwa.js](pwa.js), [sw.js](sw.js), [theme.css](theme.css).
-- Database Supabase: [associazioni.sql](associazioni.sql), [portale-famiglie.sql](portale-famiglie.sql), [pagamenti.sql](pagamenti.sql), [stripe-link-account.sql](stripe-link-account.sql), [piano-settimanale.sql](piano-settimanale.sql), [certificati.sql](certificati.sql) (vecchio archivio, non usato).
-- Funzioni Supabase Edge per Stripe: [supabase/functions](supabase/functions) (`crea-link-generale`, `esporta-pagamenti` e le funzioni legacy `connect-onboarding`, `create-checkout`, `stripe-webhook`).
-- Pubblicazione: [_redirects](_redirects) per Cloudflare, GitHub Pages per il sito pubblicato. Le versioni correnti delle pagine statiche e delle funzioni Supabase sono pubblicate; verificare i percorsi Cloudflare nel browser dopo l'eventuale challenge di sicurezza.
-
-## Stato del progetto
-
-### Completato
-
-- Invio dei certificati medici da parte dei genitori ([certificato-mals.html](certificato-mals.html)), archivio riservato con download ([archivio-certificati.html](archivio-certificati.html)) e funzioni Supabase con verifica dei permessi ([associazioni.sql](associazioni.sql)).
-- Dashboard unificata con accesso per associazione e archivio incorporato ([index.html](index.html)); le altre sezioni sono demo.
-- Layout Plus ([athledo-plus.js](athledo-plus.js), [index-plus.html](index-plus.html)): Home, Appuntamenti con presenze, Bacheca e footer, con dati solo in memoria.
-- Portale famiglie collegato a Supabase: accesso e registrazione, richiesta figlio, elenco figli, comunicazioni, appuntamenti e partite ([famiglie.html](famiglie.html), [portale-famiglie.sql](portale-famiglie.sql)).
-- Gestione del portale famiglie nella dashboard (scheda "Familienportal"): squadre, atleti, approvazione richieste, comunicazioni, appuntamenti e partite con convocati ([gestione.js](gestione.js)).
-- Link Stripe sandbox riutilizzabili con importo fisso nella dashboard Plus; funzioni e schema Supabase sono distribuiti. Completare il test end-to-end con Stripe sandbox prima dell'uso.
-- Percorsi Cloudflare in [_redirects](_redirects) e test automatici in [tests](tests) (`node --test tests/*.test.js`).
-- App installabile sul telefono: [pwa.js](pwa.js) crea il manifest dal link aperto (compreso il codice associazione), registra il service worker [sw.js](sw.js) e mostra il pulsante "App installieren" (su iOS con istruzioni per "Aggiungi alla schermata Home"). Icone in `icon-192.png` e `icon-512.png`; serve HTTPS. Il service worker non salva mai le risposte di Supabase.
-
-### Da implementare
-
-- Verificare i percorsi su GitHub Pages e Cloudflare nel browser e provare l'installazione dell'app da un telefono reale.
-- Provare i pagamenti con l'account Stripe di prova (vedi "Quote e pagamenti con Stripe") e completare un pagamento end-to-end.
-- Pagamenti: ricevute per i genitori, rimborsi dalla dashboard e quote per singolo atleta (oggi si creano per squadra).
-- Collegare le sezioni demo della dashboard (atleti e pulmini) a dati reali su Supabase; oggi i dati non vengono salvati.
-- Appuntamenti, presenze e bacheca del layout Plus su Supabase, invece che in memoria.
-- Pagine del footer Plus (`privacy.html`, `agb.html`, `kontakt.html`, `impressum.html`) e informativa privacy reale richiamata dalle pagine con dati sanitari.
-- Unificare `index.html` e `index-plus.html`: i due file sono quasi identici e `index-v2.html` è una versione precedente.
-- Test del portale famiglie con un vero progetto Supabase di prova, comprese conferma e-mail e utenti non autorizzati.
-- Misure descritte in "Prima dell'uso con dati reali": protezioni contro abusi sull'invio, MFA, backup, scansione dei file.
-
-### Idee e funzioni future
-
-- **App installabile sul telefono (PWA):** estendere l'installazione a tutte le pagine (certificati, archivio) e aggiungere un uso offline più completo. Oggi il pulsante "App installieren" è in [famiglie.html](famiglie.html) e [index.html](index.html).
-- Notifiche push o e-mail alle famiglie per nuove comunicazioni, appuntamenti e convocazioni.
-- Risposta dei genitori a appuntamenti e partite (presente/assente) salvata su Supabase, visibile agli allenatori.
-- Invio dei certificati medici direttamente dal portale famiglie, collegato al figlio già approvato, invece del link pubblico separato.
-- Promemoria automatico sulla scadenza dei certificati, per i genitori e per l'associazione.
-- Ruoli oltre all'amministratore, ad esempio allenatori che gestiscono solo la propria squadra.
-- Messaggi bilingue (italiano e tedesco) per comunicazioni e appuntamenti, e interfaccia del portale famiglie in entrambe le lingue.
-- Condivisione di comunicazioni e convocazioni su WhatsApp dal portale e dalla dashboard.
+- Pagine: `index.html` (dashboard), `allenatori.html`, `famiglie.html`, `certificato-mals.html`, `archivio-certificati.html`, `verein.html`, `verein-bearbeiten.html`, pagine legali; `index-plus.html` e `index-v2.html` sono versioni precedenti.
+- Script: file `.js` nella radice; stile in `theme.css` e `legal.css`.
+- Database: file `.sql` nella radice; `certificati.sql` è il vecchio archivio, non usato.
+- Funzioni Supabase Edge: [supabase/functions](supabase/functions).
+- Pubblicazione: GitHub Pages e Cloudflare ([_redirects](_redirects)).
 
 ## Sezioni e allenatori
 
