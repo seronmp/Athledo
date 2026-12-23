@@ -29,6 +29,10 @@ Indirizzo: `https://seronmp.github.io/Athledo/` seguito da pagina e `?associazio
 - **Accesso demo:** [demo-zugang.sql](demo-zugang.sql).
 - **Materiale di presentazione:** PDF delle funzioni in tedesco (fuori dal repository) e presentazione DE/IT nel repository `seronmp/www.seron-app.com`.
 
+## Calendario campi e pulmini
+
+Nelle schede delle strutture e dei pulmini, vista settimanale e mensile; cliccando su un giorno o un'ora si inserisce. Il calendario campi mostra anche il piano settimanale. Due inserimenti sovrapposti sulla stessa risorsa vengono rifiutati. Solo per amministratori.
+
 ## Database: ordine degli script
 
 Nel SQL Editor di Supabase, in quest'ordine:
@@ -43,6 +47,7 @@ Nel SQL Editor di Supabase, in quest'ordine:
 8. `strutture.sql`
 9. `classifiche.sql`
 10. `testi-associazione.sql`
+11. `calendario.sql` (calendario campi e pulmini)
 
 Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 

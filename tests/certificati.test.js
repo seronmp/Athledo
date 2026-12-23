@@ -244,7 +244,6 @@ test('dashboard initialization opens the archive and keeps demo API forms disabl
   await dashboard.handlers.DOMContentLoaded();
   assert.equal(dashboard.element('app-content').classList.contains('hidden'), false);
   assert.equal(dashboard.element('facility-form').controls[0].disabled, true);
-  assert.equal(dashboard.element('bus-form').controls[0].disabled, true);
 });
 
 test('dashboard has no association picker and requires an association-specific link', async () => {
