@@ -270,3 +270,9 @@ body.theme-plus #portal .text-amber-700 {
 .ap-draw{position:absolute;z-index:2;bottom:.75rem;left:50%;transform:translateX(-50%);white-space:nowrap;
   font-size:.75rem;font-weight:800;background:#fff;color:#1f2937;border-radius:999px;padding:.1rem .7rem}
 @media (max-width:480px){.ap-side{margin:1rem .7rem;padding:.6rem .2rem}.ap-team{font-size:.7rem}}
+.ap-table{width:100%;font-size:.8rem;border-collapse:collapse;margin-top:.5rem}
+.ap-table th,.ap-table td{padding:.35rem .4rem;text-align:right;border-bottom:1px solid rgba(148,163,184,.3);white-space:nowrap}
+.ap-table th:nth-child(2),.ap-table td:nth-child(2){text-align:left}
+.ap-table .ap-own{background:rgba(250,204,21,.22);font-weight:800}
+@media (max-width:480px){.ap-table{font-size:.72rem}.ap-table th,.ap-table td{padding:.3rem .2rem}
+  .ap-table tr>:nth-child(7),.ap-table tr>:nth-child(8){display:none}.ap-table td:nth-child(2){white-space:normal}}

@@ -100,6 +100,7 @@
     let portalGeneration = 0;
     let records = null;
     let matchId = null;
+    let standings = [];
     const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 
     const clubCode = new URLSearchParams(window.location.search).get('associazione');
@@ -167,6 +168,15 @@
         }
         // Ohne partita.js bleiben die Spiele in der Liste.
         const asField = Boolean(window.AthledoPartita);
+        // Tabellen sind optional: ohne classifiche.sql bleibt die Liste leer.
+        let tables = [];
+        try {
+          const result = await client.rpc('classifiche', { p_codice: clubCode });
+          if (Array.isArray(result.data)) tables = result.data;
+        } catch (error) { tables = []; }
+        if (generation !== portalGeneration) return;
+        const own = data.figli.flatMap(child => child.squadra.split(', '));
+        standings = tables.filter(t => own.includes(t.squadra));
         if (asField) showMatches(data.contenuti.filter(c => c.tipo === 'match'));
         for (const content of data.contenuti.filter(c => !asField || c.tipo !== 'match')) {
           const li = item('li', '', 'border-t pt-3');
@@ -209,7 +219,10 @@
       const box = document.getElementById('matches');
       box.replaceChildren();
       const match = window.AthledoPartita.choose(matches, matchId);
-      if (!match) return;
+      if (!match) {
+        standings.forEach(s => showTable(box, s));
+        return;
+      }
       box.appendChild(window.AthledoPartita.picker(document, matches, match.id,
         id => { matchId = id; showMatches(matches); }, { lang: 'de-DE', label: 'Spiel auswählen', group: m => m.squadra }));
       box.appendChild(window.AthledoPartita.pitch(document, match, { winner: 'Sieger', draw: 'Unentschieden' }));
@@ -218,6 +231,13 @@
       if (match.convocati.length) {
         box.appendChild(item('p', 'Aufgeboten: ' + match.convocati.join(', '), 'text-sm text-emerald-700'));
       }
+      const standing = standings.find(s => s.squadra === match.squadra);
+      if (standing) showTable(box, standing);
+    }
+
+    function showTable(box, standing) {
+      box.appendChild(window.AthledoPartita.table(document, standing.classifica,
+        ['Mannschaft', 'Sp', 'S', 'U', 'N', 'Tore', 'Diff', 'Pkt'], 'Tabelle ' + standing.squadra));
     }
 
     // Die Beiträge sind optional: fehlt pagamenti.sql, bleibt der Rest des Portals nutzbar.

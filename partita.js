@@ -65,7 +65,28 @@
     return field;
   }
 
-  const api = { parse, choose, picker, pitch };
+  // Zeile: [Mannschaft, Spiele, Siege, Unentschieden, Niederlagen, Tore, Gegentore, Punkte]
+  function table(doc, standing, head, title) {
+    const box = node(doc, 'div', 'mt-4');
+    box.appendChild(node(doc, 'p', 'text-sm font-semibold', title + ' · ' + standing.stand));
+    const scroll = node(doc, 'div', 'overflow-x-auto');
+    const grid = node(doc, 'table', 'ap-table');
+    const row = (cells, tag, className) => {
+      const tr = node(doc, 'tr', className);
+      for (const cell of cells) tr.appendChild(node(doc, tag, '', String(cell)));
+      grid.appendChild(tr);
+    };
+    row(['#', ...head], 'th');
+    standing.righe.forEach((r, i) => {
+      const [name, sp, w, d, l, f, a, pt] = r;
+      row([i + 1, name, sp, w, d, l, f + ':' + a, f - a, pt], 'td', name === standing.eigene ? 'ap-own' : '');
+    });
+    scroll.appendChild(grid);
+    box.appendChild(scroll);
+    return box;
+  }
+
+  const api = { parse, choose, picker, pitch, table };
   if (typeof module !== 'undefined') module.exports = api;
   root.AthledoPartita = api;
 })(typeof window !== 'undefined' ? window : globalThis);
