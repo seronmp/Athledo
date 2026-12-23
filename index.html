@@ -9,6 +9,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
+  <style>
+    /* Sektionsleitung: nur die eigenen Bereiche; die Rechte prüft die Datenbank. */
+    body.rolle-sektion nav.dashboard-nav button:not(#tab-coaches):not(#tab-athletes):not(#tab-facilities):not(#tab-fleet),
+    body.rolle-sektion #manage-fields, body.rolle-sektion #parent-link { display: none !important; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
@@ -140,6 +145,7 @@
 
       <!-- SEZIONE 2: CAMPI & PALESTRE -->
       <div id="section-facilities" class="hidden space-y-6">
+        <div id="field-calendar"></div>
         <section id="weekly-plan"></section>
 
         <!-- Box Generatore WhatsApp -->
@@ -183,6 +189,7 @@
                 <option value="summer" data-i18n="summer_facility">☀️ Sommer (Sportplatz)</option>
                 <option value="winter" data-i18n="winter_facility">❄️ Winter (Sporthalle)</option>
               </select>
+              <select id="facility-section" aria-label="Sektion" class="hidden w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="schedule_notes">Zeiten / Hinweise</label>
@@ -229,63 +236,7 @@
 
       <!-- SEZIONE 3: GESTIONE PULMINI -->
       <div id="section-fleet" class="hidden space-y-6">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800" data-i18n="fleet_title">Parco Auto & Pulmini</h2>
-            <p class="text-xs text-slate-500" data-i18n="fleet_subtitle">Gestione e inserimento flotta pulmini dell'associazione</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div class="lg:col-span-5">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden sticky top-20">
-              <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
-                <h3 id="form-title" class="text-base font-semibold flex items-center gap-2" data-i18n="bus_form_new">
-                  ➕ Aggiungi Nuovo Pulmino
-                </h3>
-                <button id="cancel-edit-btn" onclick="resetBusForm()" class="text-xs text-slate-400 hover:text-white underline hidden" data-i18n="btn_cancel_edit">
-                  Annulla
-                </button>
-              </div>
-
-              <form id="bus-form" onsubmit="handleBusSubmit(event)" class="p-6 space-y-4">
-                <input type="hidden" id="bus-id">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_name">Nome / Modello Pulmino *</label>
-                  <input type="text" id="bus-name" required placeholder="z. B. Ford Transit mit 9 Sitzplätzen" data-i18n-placeholder="bus_name_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_plate">Targa *</label>
-                    <input type="text" id="bus-plate" required placeholder="BZ 123 AB" class="w-full px-3 py-2 border rounded-lg text-sm uppercase tracking-wider focus:ring-2 focus:ring-emerald-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_seats">N° Posti *</label>
-                    <input type="number" id="bus-seats" required min="1" max="60" value="9" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-i18n="bus_label_notes">Note / Attrezzatura</label>
-                  <textarea id="bus-notes" rows="3" placeholder="z. B. Anhängerkupplung, Schneeketten ..." data-i18n-placeholder="bus_notes_placeholder" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                  <span class="text-sm font-medium text-slate-700" data-i18n="bus_label_active">Mezzo Attivo / Disponibile</span>
-                  <input type="checkbox" id="bus-active" checked class="w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500">
-                </div>
-                <button type="submit" id="submit-btn" class="w-full py-2.5 px-4 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer" data-i18n="bus_btn_save">
-                  Salva Pulmino
-                </button>
-              </form>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 space-y-4">
-            <h3 class="text-lg font-semibold text-slate-800" id="fleet-count" data-i18n="fleet_registered">Pulmini Registrati (0)</h3>
-            <div id="bus-list-container" class="space-y-3">
-              <!-- Caricamento dinamico via API -->
-            </div>
-          </div>
-        </div>
+        <div id="bus-calendar"></div>
       </div>
     </main>
 
@@ -336,9 +287,6 @@
       auth: { storageKey: 'athledo-certificati-auth' }
     }) : null;
     window.AthledoRuoli?.mount(supabaseClient);
-
-    const API_URL = 'http://localhost:3000/api/buses';
-    const TENANT_ID = '57aca40f-9ed3-4890-999a-c37513aedc46';
 
     const i18n = {
       it: {
@@ -671,7 +619,6 @@
     let accessGeneration = 0;
     const escapeAttr = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let dynamicFields = [];
-    let buses = [];
     let athletes = [];
     let teamNames = new Map();
 
@@ -738,17 +685,25 @@
           p_codice: selectedCode
         }).range(0, 0);
         if (generation !== accessGeneration) return false;
-        if (result.error) throw result.error;
-        document.getElementById('tenant-label').textContent = selectedName;
+        // Sektionsleitungen haben keinen Zugriff auf alle Atteste, wohl aber eine Rolle.
+        // Ohne sektionen-rechte.sql gibt es mio_ruolo nicht: dann gilt wie bisher nur der Hauptadmin.
+        const role = await supabaseClient.rpc('mio_ruolo', { p_codice: selectedCode });
+        if (generation !== accessGeneration) return false;
+        const isSection = role?.data?.ruolo === 'sezione';
+        if (result.error && !isSection) throw result.error;
+        window.athledoRolle = role?.data?.ruolo ? role.data : { ruolo: 'admin', sezioni: [] };
+        document.body?.classList.toggle('rolle-sektion', isSection);
+        document.getElementById('tenant-label').textContent = isSection
+          ? `${selectedName} · ${window.athledoRolle.sezioni.map(s => s.nome).join(', ')}` : selectedName;
         const archive = new URL('archivio-certificati.html', location.href);
         archive.searchParams.set('associazione', selectedCode);
-        document.getElementById('certificates-frame').src = archive.href;
+        document.getElementById('certificates-frame').src = isSection ? 'about:blank' : archive.href;
         const submission = new URL('certificato-mals.html', location.href);
         submission.searchParams.set('associazione', selectedCode);
         document.getElementById('parent-link').href = submission.href;
         if (!window.weeklyPlan && window.AthledoPiano) {
           window.weeklyPlan = window.AthledoPiano.mount(document.getElementById('weekly-plan'), {
-            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang, getRole: () => window.athledoRolle
           });
         } else if (!window.AthledoPiano) {
           console.error('Wochenplan-Modul nicht verfügbar');
@@ -756,7 +711,7 @@
         }
         if (!window.facilitiesManager && window.AthledoStrutture) {
           window.facilitiesManager = window.AthledoStrutture.mount({
-            client: supabaseClient, code: selectedCode, getSeason: () => currentSeason, setSeason, translate
+            client: supabaseClient, code: selectedCode, getSeason: () => currentSeason, setSeason, translate, getRole: () => window.athledoRolle
           });
         } else if (!window.AthledoStrutture) {
           console.error('Sportanlagen-Modul nicht verfügbar');
@@ -767,18 +722,29 @@
             client: supabaseClient, code: selectedCode, getLang: () => currentLang, onChange: syncPortalData
           });
         }
-        if (window.AthledoPagamenti && !window.paymentsAdmin) {
+        if (!isSection && window.AthledoPagamenti && !window.paymentsAdmin) {
           window.paymentsAdmin = window.AthledoPagamenti.mount(document.getElementById('section-payments'), {
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
-        if (window.AthledoPagamenti && !window.treasuryPayments) {
+        if (!isSection && window.AthledoPagamenti && !window.treasuryPayments) {
           window.treasuryPayments = window.AthledoPagamenti.mount(document.getElementById('section-treasury'), {
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
+        if (window.AthledoCalendario && !window.fieldCalendar) {
+          window.fieldCalendar = window.AthledoCalendario.mount(document.getElementById('field-calendar'), {
+            type: 'campo', getRole: () => window.athledoRolle, client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+          window.busCalendar = window.AthledoCalendario.mount(document.getElementById('bus-calendar'), {
+            type: 'mezzo', getRole: () => window.athledoRolle, client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+        }
         loginContainer.classList.add('hidden');
         appContent.classList.remove('hidden');
+        window.facilitiesManager?.redraw();
+        window.weeklyPlan?.redraw();
+        if (isSection) switchTab('facilities');
         return true;
       } catch (error) {
         if (generation !== accessGeneration) return false;
@@ -796,8 +762,8 @@
       }
       document.getElementById(`section-${tab}`).classList.remove('hidden');
       document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap";
-      document.getElementById('demo-notice').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments'].includes(tab));
-      document.getElementById('manage-fields').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments'].includes(tab));
+      document.getElementById('demo-notice').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet'].includes(tab));
+      document.getElementById('manage-fields').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet'].includes(tab));
       if (tab === 'coaches') {
         const page = new URL('allenatori.html', window.location.href);
         page.search = new URL(window.location.href).search;
@@ -810,6 +776,8 @@
       if (tab === 'treasury' && window.treasuryPayments) window.treasuryPayments.reload();
       if (tab === 'facilities' && window.weeklyPlan) window.weeklyPlan.load();
       if (tab === 'facilities' && window.facilitiesManager) window.facilitiesManager.load();
+      if (tab === 'facilities') window.fieldCalendar?.load();
+      if (tab === 'fleet') window.busCalendar?.load();
     };
 
     window.setSeason = function(season) {
@@ -855,7 +823,8 @@
       });
       renderAthletes();
       window.facilitiesManager?.redraw();
-      renderBuses();
+      window.fieldCalendar?.redraw();
+      window.busCalendar?.redraw();
     };
 
     // ---- ATHLETEN UND ZUSATZFELDER (Daten aus dem Familienportal) ----
@@ -990,133 +959,6 @@
     }
 
     // ---- GESTIONE PULMINI (API) ----
-    async function loadBuses() {
-      try {
-        const response = await fetch(API_URL, {
-          headers: { 'x-tenant-id': TENANT_ID }
-        });
-        if (response.ok) {
-          buses = await response.json();
-        } else {
-          buses = [];
-        }
-        renderBuses();
-      } catch (error) {
-        console.error('Errore di connessione al server:', error);
-        buses = [];
-        renderBuses();
-      }
-    }
-
-    function renderBuses() {
-      const container = document.getElementById('bus-list-container');
-      if (!container) return;
-      
-      const countLabel = document.getElementById('fleet-count');
-      if(countLabel) {
-        countLabel.textContent = `${translate('fleet_registered')} (${buses.length})`;
-      }
-
-      if (buses.length === 0) {
-        container.innerHTML = `<div class="p-6 bg-white rounded-xl border border-slate-200 text-center text-slate-500 text-sm">${translate('no_buses')}</div>`;
-        return;
-      }
-
-      container.innerHTML = '';
-      buses.forEach(bus => {
-        const card = document.createElement('div');
-        card.className = "bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between gap-4";
-        card.innerHTML = `
-          <div>
-            <h4 class="font-bold text-slate-800 text-sm">${bus.name || translate('unnamed_bus')}</h4>
-            <p class="text-xs text-slate-500">${translate('plate_label')}: <span class="font-mono uppercase">${bus.license_plate || bus.plate || '-'}</span> | ${translate('seats_label')}: ${bus.capacity || bus.seats || '-'}</p>
-            ${bus.notes ? `<p class="text-xs text-slate-400 mt-1">${translate('notes_label')}: ${bus.notes}</p>` : ''}
-          </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="editBus('${bus.id}')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded transition">${translate('edit')}</button>
-            <button onclick="deleteBus('${bus.id}')" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded transition">${translate('delete')}</button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    window.handleBusSubmit = async function(event) {
-      event.preventDefault();
-      const id = document.getElementById('bus-id').value;
-      const endpoint = id ? `${API_URL}/${id}` : API_URL;
-      const method = id ? 'PUT' : 'POST';
-
-      const data = {
-        name: document.getElementById('bus-name').value,
-        license_plate: document.getElementById('bus-plate').value,
-        seats: parseInt(document.getElementById('bus-seats').value, 10),
-        notes: document.getElementById('bus-notes').value,
-        is_active: document.getElementById('bus-active').checked
-      };
-
-      try {
-        const response = await fetch(endpoint, {
-          method: method,
-          headers: {
-            'Content-Type': 'application/json',
-            'x-tenant-id': TENANT_ID
-          },
-          body: JSON.stringify(data)
-        });
-
-        if (response.ok) {
-          resetBusForm();
-          loadBuses();
-        } else {
-          alert(translate('bus_save_error'));
-        }
-      } catch (error) {
-        console.error('Errore di rete:', error);
-      }
-    };
-
-    window.resetBusForm = function() {
-      document.getElementById('bus-form').reset();
-      document.getElementById('bus-id').value = '';
-      document.getElementById('form-title').textContent = translate('bus_form_new');
-      document.getElementById('cancel-edit-btn').classList.add('hidden');
-      document.getElementById('submit-btn').textContent = translate('bus_btn_save');
-    };
-
-    window.editBus = function(id) {
-      const bus = buses.find(b => b.id == id);
-      if (!bus) return;
-      document.getElementById('bus-id').value = bus.id;
-      document.getElementById('bus-name').value = bus.name || '';
-      document.getElementById('bus-plate').value = bus.license_plate || bus.plate || '';
-      document.getElementById('bus-seats').value = bus.capacity || bus.seats || 9;
-      document.getElementById('bus-notes').value = bus.notes || '';
-      document.getElementById('bus-active').checked = bus.is_active ?? true;
-      
-      document.getElementById('form-title').textContent = translate('editing_bus_title');
-      document.getElementById('cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('submit-btn').textContent = translate('update');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.deleteBus = async function(id) {
-      if (!confirm(translate('bus_delete_confirm'))) return;
-      try {
-        const response = await fetch(`${API_URL}/${id}`, {
-          method: 'DELETE',
-          headers: { 'x-tenant-id': TENANT_ID }
-        });
-        if (response.ok) {
-          loadBuses();
-        } else {
-          alert(translate('bus_delete_error'));
-        }
-      } catch (error) {
-        console.error('Errore di rete:', error);
-      }
-    };
-
     window.printReceipt = function(athleteName, amount, club) {
       const printWindow = window.open('', '_blank', 'width=800,height=600');
       const locale = currentLang === 'de' ? 'de-DE' : 'it-IT';
@@ -1169,6 +1011,8 @@
             accessGeneration++;
             window.weeklyPlan?.clear();
             window.facilitiesManager?.clear();
+            window.fieldCalendar?.clear();
+            window.busCalendar?.clear();
             window.AthledoWhatsAppPreview?.clear();
             document.getElementById('certificates-frame').src = 'about:blank';
             document.getElementById('coaches-frame').src = 'about:blank';
@@ -1177,19 +1021,20 @@
           }
         });
       }
-      for (const id of ['facility-form', 'bus-form']) {
+      for (const id of ['facility-form']) {
         document.getElementById(id).querySelectorAll('input, select, button').forEach(element => {
           element.disabled = true;
         });
       }
       setLanguage('de');
-      renderBuses();
       await checkAccess();
     });
    
   </script>
+  <script src="sektion-auswahl.js"></script>
   <script src="piano-settimanale.js"></script>
   <script src="strutture.js"></script>
+  <script src="calendario.js"></script>
   <script src="whatsapp-preview.js"></script>
   <script src="gestione.js"></script>
   <script src="pagamenti.js"></script>

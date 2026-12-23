@@ -8,7 +8,9 @@
     return result;
   }
 
-  function mount({ client, code, getSeason, setSeason, translate }) {
+  function mount({ client, code, getSeason, setSeason, translate, getRole }) {
+    const section = document.getElementById('facility-section');
+    const fillSection = value => { if (section) root.AthledoSektion?.fill(section, getRole?.(), 'de', value ?? section.value); };
     const form = document.getElementById('facility-form');
     const id = document.getElementById('facility-id');
     const name = document.getElementById('facility-name');
@@ -37,6 +39,7 @@
     function reset() {
       form.reset();
       id.value = '';
+      fillSection();
       cancel.classList.add('hidden');
       title.textContent = translate('facility_add');
       submit.textContent = translate('save');
@@ -66,7 +69,8 @@
       }
       for (const entry of filtered) {
         const row = document.createElement('tr');
-        for (const text of [entry.nome, translate(entry.tipo), entry.note || '-']) {
+        const owner = root.AthledoSektion?.name(getRole?.(), entry.sezione_id);
+        for (const text of [owner ? `${entry.nome} · ${owner}` : entry.nome, translate(entry.tipo), entry.note || '-']) {
           const cell = document.createElement('td');
           cell.className = 'p-3 border-r';
           cell.textContent = text;
@@ -84,6 +88,7 @@
           name.value = entry.nome;
           type.value = entry.tipo;
           notes.value = entry.note;
+          fillSection(entry.sezione_id);
           title.textContent = translate('facility_edit');
           submit.textContent = translate('update');
           cancel.classList.remove('hidden');
@@ -98,7 +103,7 @@
         remove.addEventListener('click', () => {
           if (root.confirm(translate('delete_facility_confirm'))) mutate('elimina', { id: entry.id });
         });
-        actions.append(edit, remove);
+        if (entry.modificabile !== false) actions.append(edit, remove);
         row.append(actions);
         tbody.append(row);
       }
@@ -168,6 +173,7 @@
       event.preventDefault();
       const payload = validate({ id: id.value, nome: name.value, tipo: type.value, note: notes.value });
       if (!payload) { setStatus('invalid_facility'); return; }
+      if (section) payload.sezione_id = section.value;
       mutate('salva', payload);
     });
     cancel.addEventListener('click', () => { reset(); setStatus(''); });
@@ -176,6 +182,7 @@
     return {
       load,
       redraw() {
+        fillSection();
         title.textContent = translate(id.value ? 'facility_edit' : 'facility_add');
         submit.textContent = translate(id.value ? 'update' : 'save');
         setStatus(statusKey);

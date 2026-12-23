@@ -126,4 +126,16 @@ begin
     insert into archivio_associazioni.genitori_atleti (associazione_id, user_id, atleta_id)
     select v, sa.user_id, k from archivio_associazioni.superadmin sa, unnest(array[k1, k2]) k on conflict do nothing;
   end if;
+
+  -- Kalender (falls calendario.sql ausgeführt wurde)
+  if to_regclass('archivio_associazioni.prenotazioni') is not null then
+    delete from archivio_associazioni.mezzi where associazione_id = v;
+    insert into archivio_associazioni.mezzi (associazione_id, nome, targa, posti)
+    values (v, 'Demo-Bus 1', 'BZ DEMO1', 9) returning id into m;
+    insert into archivio_associazioni.prenotazioni (associazione_id, mezzo_id, data, inizio, fine, titolo, autista)
+    values (v, m, current_date + 2, '08:30', '13:00', 'U10 Hallenturnier', 'Trainer Demo');
+    insert into archivio_associazioni.prenotazioni (associazione_id, struttura_id, data, inizio, fine, titolo)
+    select v, id, current_date + 3, '18:30', '20:00', 'Freundschaftsspiel U11'
+    from archivio_associazioni.strutture where associazione_id = v and nome = 'Sporthalle';
+  end if;
 end $$;

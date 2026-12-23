@@ -129,7 +129,8 @@ begin
           'squadre', coalesce((select jsonb_agg(x.squadra_id) from archivio_associazioni.allenatori_squadre x
             where x.allenatore_id = t.id and x.squadra_id = any(v_squadre)), '[]')) order by t.nome)
         from archivio_associazioni.allenatori t where t.associazione_id = v_ass
-          and (cardinality(v_gestite) > 0 or v_admin or t.user_id = auth.uid())), '[]'),
+          and (v_admin or t.user_id = auth.uid() or exists (select 1 from archivio_associazioni.allenatori_squadre x
+            where x.allenatore_id = t.id and x.squadra_id = any(v_gestite)))), '[]'),
       'allenamenti', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'squadra_id', l.squadra_id, 'data', l.data,
           'durata', l.durata_minuti, 'note', l.note, 'versione', l.versione,
           'presenze', coalesce((select jsonb_object_agg(p.atleta_id, p.stato)

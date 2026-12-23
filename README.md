@@ -29,6 +29,14 @@ Indirizzo: `https://athledo.seron-app.com/` seguito da pagina e `?associazione=C
 - **Accesso demo:** [demo-zugang.sql](demo-zugang.sql).
 - **Materiale di presentazione:** PDF delle funzioni in tedesco (fuori dal repository) e presentazione DE/IT nel repository `seronmp/www.seron-app.com`.
 
+## Calendario campi e pulmini
+
+Nelle schede delle strutture e dei pulmini, vista settimanale e mensile; cliccando su un giorno o un'ora si inserisce. Il calendario campi mostra anche il piano settimanale. Due inserimenti sovrapposti sulla stessa risorsa vengono rifiutati. Solo per amministratori.
+
+## Permessi per sezione
+
+Il responsabile di sezione (nominato in "Trainer & Sektionen") vede nella dashboard solo allenatori, atleti, campi, piano settimanale, calendario e pulmini della propria sezione. Campi e pulmini senza sezione sono comuni: tutti li vedono e li prenotano, solo l'amministratore principale li modifica. Quote, tesoreria, certificati, richieste dei genitori e testi restano all'amministratore principale. Se si riesegue uno script precedente, rieseguire `sektionen-rechte.sql`.
+
 ## Database: ordine degli script
 
 Nel SQL Editor di Supabase, in quest'ordine:
@@ -43,6 +51,8 @@ Nel SQL Editor di Supabase, in quest'ordine:
 8. `strutture.sql`
 9. `classifiche.sql`
 10. `testi-associazione.sql`
+11. `calendario.sql` (calendario campi e pulmini)
+12. `sektionen-rechte.sql` (permessi per sezione; per ultimo)
 
 Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 
