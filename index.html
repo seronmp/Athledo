@@ -87,31 +87,30 @@
         <iframe id="coaches-frame" title="Trainer und Sektionen" class="w-full min-h-[900px] border-0 rounded-xl"></iframe>
       </div>
 
-      <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.</p>
+      <p id="demo-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900" data-i18n="demo_notice">Wochenplan und Anlagenliste werden für den Verein gespeichert.</p>
 
       <!-- SEZIONE 1: ANAGRAFICA ATLETI -->
       <div id="section-athletes" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
             <p class="text-sm font-medium text-slate-500" data-i18n="total_athletes">Atleti Tesserati</p>
-            <p class="text-3xl font-extrabold text-slate-900 mt-2" id="athletes-count">2</p>
+            <p class="text-3xl font-extrabold text-slate-900 mt-2" id="athletes-count">0</p>
           </div>
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
             <p class="text-sm font-medium text-slate-500" data-i18n="expiring_certificates">Certificati in Scadenza (30 gg)</p>
-            <p class="text-3xl font-extrabold text-amber-600 mt-2">4</p>
+            <p class="text-3xl font-extrabold text-amber-600 mt-2" id="certs-expiring">0</p>
           </div>
           <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
             <p class="text-sm font-medium text-slate-500" data-i18n="expired_certificates">Certificati Scaduti</p>
-            <p class="text-3xl font-extrabold text-rose-600 mt-2">2</p>
+            <p class="text-3xl font-extrabold text-rose-600 mt-2" id="certs-expired">0</p>
           </div>
         </div>
         
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-800" data-i18n="athletes_list">Anagrafica Atleti SPG</h2>
-              <p class="text-xs text-slate-500">Mals • Burgeis • Laatsch • Taufers</p>
-            </div>
+              <h2 class="text-lg font-bold text-slate-800" data-i18n="athletes_list">Anagrafica Atleti</h2>
+                          </div>
             <form onsubmit="handleAddAthlete(event)" class="flex flex-wrap items-center gap-2">
               <input id="athlete-add-name" required maxlength="150" data-i18n-placeholder="athlete_name_placeholder" placeholder="z. B. Jonas Kofler" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
               <select id="athlete-add-team" required class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
@@ -231,8 +230,8 @@
       <div id="section-fleet" class="hidden space-y-6">
         <div class="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-800" data-i18n="fleet_title">Parco Auto & Pulmini SPG</h2>
-            <p class="text-xs text-slate-500" data-i18n="fleet_subtitle">Gestione e inserimento flotta pulmini delle 4 associazioni</p>
+            <h2 class="text-lg font-bold text-slate-800" data-i18n="fleet_title">Parco Auto & Pulmini</h2>
+            <p class="text-xs text-slate-500" data-i18n="fleet_subtitle">Gestione e inserimento flotta pulmini dell'associazione</p>
           </div>
         </div>
 
@@ -348,7 +347,7 @@
         parent_link: "Apri il link di invio per i genitori",
         parent_link_notice: "L'invio funziona solo se è stato abilitato per l'associazione.",
         logout: "Esci",
-        demo_notice: "Il piano settimanale e l'elenco strutture vengono salvati per la società. Le altre aree demo contengono dati di esempio; i pulmini sono in sola visualizzazione. Non inserire dati personali reali nelle aree demo.",
+        demo_notice: "Il piano settimanale e l'elenco strutture vengono salvati per la società.",
         nav_athletes: "Anagrafica & Moduli",
         nav_facilities: "Campi & Palestre",
         nav_fleet: "Gestione Pulmini",
@@ -356,7 +355,7 @@
         total_athletes: "Atleti Tesserati",
         expiring_certificates: "Certificati in Scadenza (30 gg)",
         expired_certificates: "Certificati Scaduti",
-        athletes_list: "Anagrafica Atleti SPG",
+        athletes_list: "Anagrafica Atleti",
         btn_new_registration: "+ Nuova Iscrizione & Ricevuta",
         btn_manage_fields: "Campi Dynamic",
         th_name: "Nome & Cognome",
@@ -377,8 +376,8 @@
         season_summer: "☀️ Estate (Campi)",
         season_winter: "❄️ Inverno (Palestre)",
         th_facility: "Struttura",
-        fleet_title: "Parco Auto & Pulmini SPG",
-        fleet_subtitle: "Gestione e inserimento flotta pulmini delle 4 associazioni",
+        fleet_title: "Parco Auto & Pulmini",
+        fleet_subtitle: "Gestione e inserimento flotta pulmini dell'associazione",
         bus_form_new: "➕ Aggiungi Nuovo Pulmino",
         btn_cancel_edit: "Annulla",
         bus_label_name: "Nome / Modello Pulmino *",
@@ -509,7 +508,7 @@
         parent_link: "Link zum Einreichen für Eltern öffnen",
         parent_link_notice: "Die Einreichung funktioniert nur, wenn sie für den Verein freigeschaltet wurde.",
         logout: "Abmelden",
-        demo_notice: "Wochenplan und Anlagenliste werden für den Verein gespeichert. Die übrigen Demobereiche enthalten Beispieldaten; Fahrzeuge sind nur zur Ansicht. Bitte dort keine echten personenbezogenen Daten eingeben.",
+        demo_notice: "Wochenplan und Anlagenliste werden für den Verein gespeichert.",
         nav_athletes: "Mitglieder & Formulare",
         nav_facilities: "Plätze & Hallen",
         nav_fleet: "Kleinbusse Verwaltung",
@@ -517,7 +516,7 @@
         total_athletes: "Registrierte Athleten",
         expiring_certificates: "Ablaufende Atteste (30 Tage)",
         expired_certificates: "Abgelaufene Atteste",
-        athletes_list: "SPG Athletenübersicht",
+        athletes_list: "Athletenübersicht",
         btn_new_registration: "+ Neue Einschreibung & Bestätigung",
         btn_manage_fields: "Formularfelder",
         th_name: "Name & Nachname",
@@ -538,8 +537,8 @@
         season_summer: "☀️ Sommer (Plätze)",
         season_winter: "❄️ Winter (Hallen)",
         th_facility: "Sportanlage",
-        fleet_title: "SPG Fahrzeug- & Kleinbuspark",
-        fleet_subtitle: "Verwaltung und Erfassung der Kleinbusse der 4 Vereine",
+        fleet_title: "Fahrzeug- & Kleinbuspark",
+        fleet_subtitle: "Verwaltung und Erfassung der Kleinbusse des Vereins",
         bus_form_new: "➕ Neuen Kleinbus Hinzufügen",
         btn_cancel_edit: "Abbrechen",
         bus_label_name: "Name / Kleinbus-Modell *",
@@ -872,6 +871,14 @@
 
       if (countLabel) countLabel.textContent = athletes.length;
 
+      // Je Athlet zählt das Attest mit dem spätesten Ablaufdatum.
+      const day = offset => new Date(Date.now() + offset * 86400000).toLocaleDateString('sv');
+      const latest = athletes.map(a => (a.certificati || []).map(c => c.scadenza).sort().pop()).filter(Boolean);
+      const expired = document.getElementById('certs-expired');
+      const expiring = document.getElementById('certs-expiring');
+      if (expired) expired.textContent = latest.filter(d => d < day(0)).length;
+      if (expiring) expiring.textContent = latest.filter(d => d >= day(0) && d <= day(30)).length;
+
       const teamSelect = document.getElementById('athlete-add-team');
       if (teamSelect) {
         const selected = teamSelect.value;
@@ -1131,7 +1138,7 @@
         <body onload="window.print(); window.close();">
           <div class="header">
             <h1>${translate('athlete_receipt_title')}</h1>
-            <p>SPG - Sportgemeinschaft</p>
+            <p>${club}</p>
           </div>
           <div class="details">
             <p><strong>${translate('athlete_label')}:</strong> ${athleteName}</p>

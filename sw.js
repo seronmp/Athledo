@@ -1,5 +1,5 @@
 // Nur statische Dateien der eigenen Domain; Supabase-Antworten mit Gesundheitsdaten werden nie gespeichert.
-const CACHE = 'athledo-shell-v2';
+const CACHE = 'athledo-shell-v3';
 const SHELL = ['icon-192.png', 'icon-512.png', 'theme.css'];
 
 self.addEventListener('install', event => {
