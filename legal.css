@@ -7,3 +7,7 @@ a{color:#d8b4fe}h1{font-size:1.7rem;line-height:1.25;overflow-wrap:break-word;hy
 .draft{border:1px solid #b48a2c;border-radius:12px;padding:.75rem 1rem;color:#f5d580}
 mark{background:#fde68a;color:#1a1128;padding:0 .2em;border-radius:3px}.stand{margin-top:2.5rem;color:#aa9bbd;font-size:.85rem}
 @media print{body{background:#fff;color:#000}h2{color:#000}nav{display:none}.logo,.logo b,a{color:#000}}
+label{display:block;margin-top:1rem;font-size:.9rem}
+input,textarea{display:block;box-sizing:border-box;width:100%;margin-top:.3rem;padding:.6rem;border:1px solid #514065;border-radius:12px;background:#171020;color:#f4efff;font:inherit}
+button{margin-top:1.5rem;border:0;border-radius:999px;padding:.7rem 1.4rem;background:#6941a5;color:#fff;font-weight:700;cursor:pointer}
+.free{white-space:pre-wrap;overflow-wrap:break-word}
