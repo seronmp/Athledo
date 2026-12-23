@@ -48,6 +48,7 @@
       <div id="view-calendar" class="hidden bg-white p-6 rounded-xl border">
         <h2 class="font-bold">Termine und Spiele</h2>
         <ul id="contents" class="mt-3 space-y-4"></ul>
+        <div id="matches" class="mt-4"></div>
         <p id="no-contents" class="hidden text-sm text-slate-600 mt-3">Keine Termine vorhanden.</p>
       </div>
 
@@ -84,6 +85,7 @@
     <p id="message" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
   </main>
   <script src="scheda-figlio.js"></script>
+  <script src="partita.js"></script>
   <script>
     const url = 'https://qnwtpqwlovdwtjbuqppu.supabase.co';
     const key = 'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4';
@@ -97,6 +99,7 @@
     const statusLabels = { pending: 'in Prüfung', approved: 'freigegeben', rejected: 'abgelehnt' };
     let portalGeneration = 0;
     let records = null;
+    let matchId = null;
     const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 
     const clubCode = new URLSearchParams(window.location.search).get('associazione');
@@ -162,7 +165,10 @@
           li.appendChild(remove);
           requests.appendChild(li);
         }
-        for (const content of data.contenuti) {
+        // Ohne partita.js bleiben die Spiele in der Liste.
+        const asField = Boolean(window.AthledoPartita);
+        if (asField) showMatches(data.contenuti.filter(c => c.tipo === 'match'));
+        for (const content of data.contenuti.filter(c => !asField || c.tipo !== 'match')) {
           const li = item('li', '', 'border-t pt-3');
           li.appendChild(item('p', (typeLabels[content.tipo] || content.tipo) + ' · ' + content.squadra, 'text-xs text-slate-600'));
           li.appendChild(item('p', content.titolo, 'font-semibold'));
@@ -195,6 +201,22 @@
         console.error('Caricamento portale non riuscito:', error);
         showLogin();
         message.textContent = 'Das Portal ist nicht verfügbar. Bitte später erneut versuchen.';
+      }
+    }
+
+    // Spiele: Auswahlliste nach Mannschaft, darunter das gewählte Spiel als Fußballfeld.
+    function showMatches(matches) {
+      const box = document.getElementById('matches');
+      box.replaceChildren();
+      const match = window.AthledoPartita.choose(matches, matchId);
+      if (!match) return;
+      box.appendChild(window.AthledoPartita.picker(document, matches, match.id,
+        id => { matchId = id; showMatches(matches); }, { lang: 'de-DE', label: 'Spiel auswählen', group: m => m.squadra }));
+      box.appendChild(window.AthledoPartita.pitch(document, match, { winner: 'Sieger', draw: 'Unentschieden' }));
+      const details = [match.squadra, match.inizio && new Date(match.inizio).toLocaleString('de-DE'), match.luogo, match.descrizione];
+      box.appendChild(item('p', details.filter(Boolean).join(' · '), 'text-sm text-slate-600'));
+      if (match.convocati.length) {
+        box.appendChild(item('p', 'Aufgeboten: ' + match.convocati.join(', '), 'text-sm text-emerald-700'));
       }
     }
 

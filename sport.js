@@ -6,6 +6,7 @@
       giustificato: 'Giustificato', save: 'Salva', newTraining: 'Nuovo allenamento', edit: 'Modifica', remove: 'Elimina',
       confirm: 'Eliminare davvero?', result: 'Risultato', callUps: 'Convocati', athlete: 'Atleta', present: 'Presenze',
       absent: 'Assenze', excused: 'Giustificate', played: 'Convocazioni', done: 'Allenamenti svolti', played_m: 'Partite disputate',
+      chooseMatch: 'Scegli la partita', winner: 'Vincitore', draw: 'Pareggio',
       coach: 'Allenatore', coaches: 'Allenatori', section: 'Sezione', sections: 'Sezioni', name: 'Nome', email: 'E-mail',
       add: 'Aggiungi', heads: 'Responsabili di sezione', addSection: 'Nuova sezione', addTeam: 'Nuova squadra',
       addAthlete: 'Nuovo atleta', addCoach: 'Assegna allenatore', assign: 'Assegna squadra a una sezione', title: 'Titolo',
@@ -25,6 +26,7 @@
       giustificato: 'Entschuldigt', save: 'Speichern', newTraining: 'Neues Training', edit: 'Bearbeiten', remove: 'Löschen',
       confirm: 'Wirklich löschen?', result: 'Ergebnis', callUps: 'Aufgebot', athlete: 'Athlet', present: 'Anwesend',
       absent: 'Abwesend', excused: 'Entschuldigt', played: 'Aufgebote', done: 'Durchgeführte Trainings', played_m: 'Gespielte Spiele',
+      chooseMatch: 'Spiel auswählen', winner: 'Sieger', draw: 'Unentschieden',
       coach: 'Trainer', coaches: 'Trainer', section: 'Sektion', sections: 'Sektionen', name: 'Name', email: 'E-Mail',
       add: 'Hinzufügen', heads: 'Sektionsleiter', addSection: 'Neue Sektion', addTeam: 'Neue Mannschaft',
       addAthlete: 'Neuer Athlet', addCoach: 'Trainer zuweisen', assign: 'Mannschaft einer Sektion zuordnen', title: 'Titel',
@@ -54,7 +56,7 @@
   }
 
   function mount({ doc, client, code, box, message }) {
-    let data = null, roster = null, lang = 'de', tab = 'trainings', teamId = null, editing = null;
+    let data = null, roster = null, lang = 'de', tab = 'trainings', teamId = null, editing = null, matchId = null;
     const t = key => T[lang][key] || key;
 
     function el(tag, props, ...children) {
@@ -161,10 +163,14 @@
     }
 
     function matches() {
-      const list = data.contenuti.filter(c => c.squadra_id === teamId && c.tipo === 'match').map(match => {
+      const all = data.contenuti.filter(c => c.squadra_id === teamId && c.tipo === 'match');
+      const chosen = root.AthledoPartita.choose(all, matchId);
+      const list = (chosen ? [chosen] : []).map(match => {
         const result = input('text', match.risultato, { maxLength: 100 });
         const boxes = athletes().map(a => [a, el('input', { type: 'checkbox', checked: match.convocati.includes(a.id) })]);
-        return card(match.titolo,
+        return card(t('matches'),
+          root.AthledoPartita.picker(doc, all, match.id, id => { matchId = id; draw(); }, { lang, label: t('chooseMatch') }),
+          root.AthledoPartita.pitch(doc, match, { winner: t('winner'), draw: t('draw') }),
           text('p', [match.inizio && new Date(match.inizio).toLocaleString(lang), match.luogo].filter(Boolean).join(' · '), 'text-sm text-slate-600'),
           field(t('result'), result), button(t('save'), () => act('risultato', { id: match.id, risultato: result.value })),
           text('p', t('callUps'), 'text-sm font-semibold'),
