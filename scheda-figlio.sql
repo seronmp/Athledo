@@ -13,6 +13,11 @@ create table if not exists archivio_associazioni.dati_atleti (
     references archivio_associazioni.atleti_portale(id, associazione_id) on delete cascade
 );
 
+alter table archivio_associazioni.dati_atleti
+  add column if not exists taglia_pantaloni text not null default '' check (length(taglia_pantaloni) <= 20),
+  add column if not exists ordine_consegnato boolean not null default false,
+  add column if not exists ordine_pagato boolean not null default false;
+
 alter table archivio_associazioni.certificati add column if not exists atleta_id bigint
   references archivio_associazioni.atleti_portale(id) on delete set null;
 
@@ -54,7 +59,11 @@ begin
 
   if p_azione = 'elenco' then
     return jsonb_build_object('invio_attivo', v_attivo, 'figli', coalesce((
-      select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra', s.nome,
+      select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra', (
+          select string_agg(z.nome, ', ' order by z.nome) from archivio_associazioni.iscrizioni i
+          join archivio_associazioni.squadre z on z.id = i.squadra_id where i.atleta_id = a.id),
+        'taglia_pantaloni', coalesce(d.taglia_pantaloni, ''),
+        'ordine_consegnato', coalesce(d.ordine_consegnato, false), 'ordine_pagato', coalesce(d.ordine_pagato, false),
         'data_nascita', d.data_nascita, 'indirizzo', coalesce(d.indirizzo, ''),
         'telefono', coalesce(d.telefono, ''), 'contatto_emergenza', coalesce(d.contatto_emergenza, ''),
         'taglia', coalesce(d.taglia, ''),
@@ -63,7 +72,6 @@ begin
           order by c.scadenza desc, c.id desc limit 1)) order by a.nome)
       from archivio_associazioni.genitori_atleti g
       join archivio_associazioni.atleti_portale a on a.id = g.atleta_id
-      join archivio_associazioni.squadre s on s.id = a.squadra_id
       left join archivio_associazioni.dati_atleti d on d.atleta_id = a.id
       where g.user_id = auth.uid() and g.associazione_id = v_ass), '[]'));
   end if;
@@ -80,13 +88,14 @@ begin
       raise exception 'Dati non validi';
     end if;
     insert into archivio_associazioni.dati_atleti
-      (atleta_id, associazione_id, data_nascita, indirizzo, telefono, contatto_emergenza, taglia)
+      (atleta_id, associazione_id, data_nascita, indirizzo, telefono, contatto_emergenza, taglia, taglia_pantaloni)
     values (v_atleta, v_ass, v_nascita, trim(coalesce(p_dati->>'indirizzo', '')),
       trim(coalesce(p_dati->>'telefono', '')), trim(coalesce(p_dati->>'contatto_emergenza', '')),
-      trim(coalesce(p_dati->>'taglia', '')))
+      trim(coalesce(p_dati->>'taglia', '')), trim(coalesce(p_dati->>'taglia_pantaloni', '')))
     on conflict (atleta_id) do update set data_nascita = excluded.data_nascita,
       indirizzo = excluded.indirizzo, telefono = excluded.telefono,
-      contatto_emergenza = excluded.contatto_emergenza, taglia = excluded.taglia, aggiornato_il = now();
+      contatto_emergenza = excluded.contatto_emergenza, taglia = excluded.taglia,
+      taglia_pantaloni = excluded.taglia_pantaloni, aggiornato_il = now();
   elsif p_azione = 'certificato' then
     -- Stesso interruttore dell'invio pubblico: i dati sanitari si raccolgono solo se l'associazione lo attiva.
     if not v_attivo then raise exception 'Invio non disponibile'; end if;

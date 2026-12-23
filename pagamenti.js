@@ -17,6 +17,8 @@
       amount: 'Betrag in Euro',
       dueDate: 'Fällig am (optional)',
       team: 'Team',
+      teamAfter: 'Team nach der Zahlung (neue Saison, optional)',
+      noChange: '– kein Wechsel –',
       create: 'Für alle Athleten des Teams anlegen',
       fees: 'Angelegte Beiträge',
       noFees: 'Noch keine Beiträge.',
@@ -52,6 +54,8 @@
       amount: 'Importo in euro',
       dueDate: 'Scadenza (facoltativa)',
       team: 'Squadra',
+      teamAfter: 'Squadra dopo il pagamento (nuova stagione, facoltativa)',
+      noChange: '– nessun cambio –',
       create: 'Crea per tutti gli atleti della squadra',
       fees: 'Quote create',
       noFees: 'Nessuna quota.',
@@ -97,7 +101,9 @@
     const squadra = Number(form.squadra_id);
     if (!titolo || titolo.length > 200 || importo === null || !Number.isInteger(squadra) || squadra <= 0) return null;
     if (form.scadenza && !/^\d{4}-\d{2}-\d{2}$/.test(form.scadenza)) return null;
-    return { titolo, importo_centesimi: importo, squadra_id: squadra, scadenza: form.scadenza || '' };
+    const payload = { titolo, importo_centesimi: importo, squadra_id: squadra, scadenza: form.scadenza || '' };
+    if (form.squadra_dopo_id) payload.squadra_dopo_id = Number(form.squadra_dopo_id);
+    return payload;
   }
 
   function csvCell(value) {
@@ -172,7 +178,7 @@
   const INPUT = 'w-full rounded border border-slate-300 text-sm p-2';
   const BUTTON = 'px-3 py-1.5 rounded-lg text-xs font-semibold';
 
-  function render(data, teams, lang) {
+  function render(data, teams, lang, allTeams) {
     const t = LABELS[lang] || LABELS.de;
     const stripeText = !data.collegato ? t.notConnected : data.attivo ? t.active : t.pending;
     const stripeClass = data.attivo ? 'text-emerald-700' : 'text-amber-700';
@@ -222,6 +228,8 @@
               <input type="date" name="scadenza" class="${INPUT}"></label>
             <label class="text-xs font-medium text-slate-600">${escapeHtml(t.team)}
               <select name="squadra_id" class="${INPUT}">${teams.map(team => `<option value="${escapeHtml(team.id)}">${escapeHtml(team.nome)}</option>`).join('')}</select></label>
+            <label class="text-xs font-medium text-slate-600">${escapeHtml(t.teamAfter)}
+              <select name="squadra_dopo_id" class="${INPUT}"><option value="">${escapeHtml(t.noChange)}</option>${(allTeams || teams).map(team => `<option value="${escapeHtml(team.id)}">${escapeHtml(team.nome)}</option>`).join('')}</select></label>
             <div class="flex items-end"><button class="${BUTTON} bg-emerald-600 text-white">${escapeHtml(t.create)}</button></div>
           </form>` : `<p class="text-sm text-slate-500">${escapeHtml(t.noTeams)}</p>`}
         </section>
@@ -239,6 +247,7 @@
   function mount(container, { client, code, getLang }) {
     let data = { collegato: false, attivo: false, quote: [] };
     let teams = [];
+    let allTeams = [];
     const lang = () => (getLang && getLang()) || 'de';
     const text = key => (LABELS[lang()] || LABELS.de)[key];
 
@@ -262,7 +271,7 @@
     }
 
     function draw() {
-      container.innerHTML = render(data, teams, lang());
+      container.innerHTML = render(data, teams, lang(), allTeams);
     }
 
     function say(message) {
@@ -279,8 +288,9 @@
         ]);
         if (overview.error) throw overview.error;
         data = fees;
-        teams = (overview.data.squadre || []).filter(team =>
-          (overview.data.atleti || []).some(athlete => athlete.squadra_id === team.id));
+        allTeams = overview.data.squadre || [];
+        teams = allTeams.filter(team => (overview.data.atleti || []).some(athlete =>
+          athlete.squadra_id === team.id || (athlete.squadre_extra || []).includes(team.id)));
         draw();
       } catch (error) {
         console.error('Beiträge laden fehlgeschlagen:', error);

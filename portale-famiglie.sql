@@ -76,6 +76,23 @@ create table if not exists archivio_associazioni.campi_atleti (
 alter table archivio_associazioni.atleti_portale
   add column if not exists campi jsonb not null default '{}'::jsonb;
 
+-- Squadre aggiuntive (per esempio Juniores e prima squadra). La squadra principale resta in atleti_portale.
+create table if not exists archivio_associazioni.atleti_squadre (
+  associazione_id bigint not null,
+  atleta_id bigint not null,
+  squadra_id bigint not null,
+  primary key (atleta_id, squadra_id),
+  foreign key (atleta_id, associazione_id)
+    references archivio_associazioni.atleti_portale(id, associazione_id) on delete cascade,
+  foreign key (squadra_id, associazione_id)
+    references archivio_associazioni.squadre(id, associazione_id) on delete cascade
+);
+
+create or replace view archivio_associazioni.iscrizioni as
+  select associazione_id, id as atleta_id, squadra_id from archivio_associazioni.atleti_portale
+  union
+  select associazione_id, atleta_id, squadra_id from archivio_associazioni.atleti_squadre;
+
 revoke all on all tables in schema archivio_associazioni from public, anon, authenticated;
 
 create or replace function public.portale_richiesta_figlio(p_codice text, p_nome text)
@@ -107,14 +124,15 @@ begin
   if v_associazione is null then raise exception 'Associazione non disponibile'; end if;
   select jsonb_build_object(
     'figli', coalesce((
-      select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra', s.nome) order by a.nome)
+      select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra', (
+        select string_agg(z.nome, ', ' order by z.nome) from archivio_associazioni.iscrizioni i
+        join archivio_associazioni.squadre z on z.id = i.squadra_id where i.atleta_id = a.id)) order by a.nome)
       from archivio_associazioni.genitori_atleti g
       join archivio_associazioni.atleti_portale a on a.id = g.atleta_id and a.associazione_id = g.associazione_id
-      join archivio_associazioni.squadre s on s.id = a.squadra_id and s.associazione_id = a.associazione_id
       where g.user_id = auth.uid() and g.associazione_id = v_associazione
     ), '[]'::jsonb),
     'richieste', coalesce((
-      select jsonb_agg(jsonb_build_object('nome', r.nome_figlio, 'stato', r.stato) order by r.creato_il desc)
+      select jsonb_agg(jsonb_build_object('id', r.id, 'nome', r.nome_figlio, 'stato', r.stato) order by r.creato_il desc)
       from archivio_associazioni.richieste_genitori r
       where r.user_id = auth.uid() and r.associazione_id = v_associazione
     ), '[]'::jsonb),
@@ -136,9 +154,9 @@ begin
       join archivio_associazioni.squadre s on s.id = c.squadra_id and s.associazione_id = c.associazione_id
       where c.associazione_id = v_associazione and exists (
         select 1 from archivio_associazioni.genitori_atleti g
-        join archivio_associazioni.atleti_portale a
-          on a.id = g.atleta_id and a.associazione_id = g.associazione_id
-        where g.user_id = auth.uid() and g.associazione_id = c.associazione_id and a.squadra_id = c.squadra_id
+        join archivio_associazioni.iscrizioni i
+          on i.atleta_id = g.atleta_id and i.associazione_id = g.associazione_id
+        where g.user_id = auth.uid() and g.associazione_id = c.associazione_id and i.squadra_id = c.squadra_id
       )
     ), '[]'::jsonb)
   ) into v_result;
@@ -146,6 +164,21 @@ begin
 end;
 $$;
 
+-- Il genitore toglie una propria richiesta inserita per errore (il collegamento approvato resta).
+create or replace function public.portale_rimuovi_richiesta(p_codice text, p_id bigint)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from archivio_associazioni.richieste_genitori r
+  using archivio_associazioni.associazioni a
+  where a.id = r.associazione_id and a.codice = p_codice and r.id = p_id and r.user_id = auth.uid();
+  if not found then raise exception 'Richiesta non disponibile'; end if;
+end;
+$$;
+
+revoke all on function public.portale_rimuovi_richiesta(text, bigint) from public, anon, authenticated;
+grant execute on function public.portale_rimuovi_richiesta(text, bigint) to authenticated;
 revoke all on function public.portale_richiesta_figlio(text, text) from public, anon, authenticated;
 revoke all on function public.portale_genitore(text) from public, anon, authenticated;
 grant execute on function public.portale_richiesta_figlio(text, text) to authenticated;
@@ -176,7 +209,9 @@ begin
     select jsonb_build_object(
       'squadre', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nome', s.nome) order by s.nome)
         from archivio_associazioni.squadre s where s.associazione_id = v_associazione), '[]'::jsonb),
-      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', a.squadra_id, 'campi', a.campi) order by a.nome)
+      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', a.squadra_id, 'campi', a.campi,
+          'squadre_extra', coalesce((select jsonb_agg(x.squadra_id) from archivio_associazioni.atleti_squadre x
+            where x.atleta_id = a.id), '[]'::jsonb)) order by a.nome)
         from archivio_associazioni.atleti_portale a where a.associazione_id = v_associazione), '[]'::jsonb),
       'campi', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'chiave', f.chiave, 'nome_it', f.nome_it, 'nome_de', f.nome_de, 'tipo', f.tipo) order by f.id)
         from archivio_associazioni.campi_atleti f where f.associazione_id = v_associazione), '[]'::jsonb),
@@ -257,8 +292,8 @@ begin
     if p_dati->>'tipo' = 'match' then
       for v_atleta in select value::bigint from jsonb_array_elements_text(coalesce(p_dati->'convocati', '[]'::jsonb))
       loop
-        if not exists (select 1 from archivio_associazioni.atleti_portale a
-          where a.id = v_atleta and a.associazione_id = v_associazione and a.squadra_id = v_squadra) then
+        if not exists (select 1 from archivio_associazioni.iscrizioni i
+          where i.atleta_id = v_atleta and i.associazione_id = v_associazione and i.squadra_id = v_squadra) then
           raise exception 'Atleta non appartenente alla squadra';
         end if;
         insert into archivio_associazioni.convocazioni (associazione_id, contenuto_id, atleta_id)

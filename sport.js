@@ -14,6 +14,11 @@
       noTeam: 'Nessuna squadra assegnata.', failed: 'Operazione non riuscita. Controllare i dati.',
       conflict: 'Un altro utente ha modificato questo allenamento. I dati sono stati ricaricati.',
       unknown: 'Questa e-mail non ha ancora un account confermato.', saved: 'Salvato.',
+      roster: 'Atleti', mainTeam: 'Squadra principale', extraTeams: 'Gioca anche in', shirt: 'Taglia maglia',
+      pants: 'Taglia pantaloni', delivered: 'Ordine ricevuto', paid: 'Ordine pagato', parents: 'Genitori collegati',
+      unlink: 'Scollega', certificates: 'Certificati', deleteAthlete: 'Elimina atleta',
+      confirmAthlete: 'Eliminare atleta, dati, presenze e certificati?',
+      hasPayments: 'Non eliminabile: ci sono pagamenti registrati o in corso.',
       emailHint: 'facoltativa, per dare l’accesso', records: 'Dati compilati dai genitori', show: 'Mostra' },
     de: { trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
       team: 'Mannschaft', date: 'Datum', minutes: 'Minuten', note: 'Notizen', presente: 'Anwesend', assente: 'Abwesend',
@@ -28,6 +33,11 @@
       noTeam: 'Keine Mannschaft zugewiesen.', failed: 'Der Vorgang ist fehlgeschlagen. Bitte die Angaben prüfen.',
       conflict: 'Jemand anderes hat dieses Training geändert. Die Daten wurden neu geladen.',
       unknown: 'Für diese E-Mail gibt es noch kein bestätigtes Konto.', saved: 'Gespeichert.',
+      roster: 'Athleten', mainTeam: 'Hauptmannschaft', extraTeams: 'Spielt auch in', shirt: 'Trikotgröße',
+      pants: 'Hosengröße', delivered: 'Bestellung erhalten', paid: 'Bestellung bezahlt', parents: 'Verknüpfte Eltern',
+      unlink: 'Trennen', certificates: 'Atteste', deleteAthlete: 'Athlet löschen',
+      confirmAthlete: 'Athlet mit Daten, Anwesenheiten und Attesten löschen?',
+      hasPayments: 'Nicht löschbar: Es gibt erfasste oder laufende Zahlungen.',
       emailHint: 'optional, für den Zugang', records: 'Von Eltern ausgefüllte Daten', show: 'Anzeigen' }
   };
 
@@ -44,7 +54,7 @@
   }
 
   function mount({ doc, client, code, box, message }) {
-    let data = null, lang = 'de', tab = 'trainings', teamId = null, editing = null;
+    let data = null, roster = null, lang = 'de', tab = 'trainings', teamId = null, editing = null;
     const t = key => T[lang][key] || key;
 
     function el(tag, props, ...children) {
@@ -80,9 +90,29 @@
       if (result.error) throw result.error;
       return result.data;
     }
+    async function manage(action, payload) {
+      const result = await client.rpc('gestione_atleti', { p_codice: code, p_azione: action, p_dati: payload || {} });
+      if (result.error) throw result.error;
+      return result.data;
+    }
     async function load() {
       data = await call('elenco');
+      roster = null;
+      if (data.ruolo === 'admin') {
+        // Fehlt das SQL-Update, bleiben die übrigen Bereiche nutzbar.
+        try { roster = await manage('elenco'); } catch (error) { roster = null; }
+      }
       draw();
+    }
+    async function change(action, payload) {
+      message.textContent = '';
+      try {
+        await manage(action, payload);
+        await load();
+        message.textContent = t('saved');
+      } catch (error) {
+        message.textContent = t(/pagamenti/.test(error.message) ? 'hasPayments' : 'failed');
+      }
     }
     async function act(action, payload) {
       message.textContent = '';
@@ -240,12 +270,54 @@
       return nodes;
     }
 
+    function athleteList() {
+      const list = roster.filter(a => a.squadra_id === teamId || a.squadre_extra.includes(teamId));
+      if (!list.length) return [card(t('roster'), text('p', t('none'), 'text-sm'))];
+      const teams = data.squadre.map(s => [s.id, teamLabel(s)]);
+      const check = (label, checked) => {
+        const node = el('input', { type: 'checkbox', checked });
+        return [node, el('label', { className: 'text-sm flex gap-2 items-center' }, node, text('span', label))];
+      };
+      return list.map(a => {
+        const name = input('text', a.nome, { required: true, maxLength: 150 });
+        const main = select(teams, a.squadra_id);
+        const extra = data.squadre.map(s => [s.id, ...check(teamLabel(s), a.squadre_extra.includes(s.id))]);
+        const shirt = input('text', a.taglia, { maxLength: 20 });
+        const pants = input('text', a.taglia_pantaloni, { maxLength: 20 });
+        const [delivered, deliveredRow] = check(t('delivered'), a.ordine_consegnato);
+        const [paid, paidRow] = check(t('paid'), a.ordine_pagato);
+        const editor = form(a.nome, [field(t('name'), name), field(t('mainTeam'), main), field(t('shirt'), shirt),
+          field(t('pants'), pants), deliveredRow, paidRow,
+          el('fieldset', { className: 'sm:col-span-2 flex flex-wrap gap-3' },
+            text('legend', t('extraTeams'), 'text-sm font-medium'), ...extra.map(([, , row]) => row))], t('save'),
+          () => change('salva', { atleta_id: a.id, nome: name.value, squadra_id: main.value,
+            squadre_extra: extra.filter(([, box_]) => box_.checked).map(([id]) => id),
+            taglia: shirt.value, taglia_pantaloni: pants.value,
+            ordine_consegnato: delivered.checked, ordine_pagato: paid.checked }));
+        const line = (label, action, onclick) => el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
+          text('span', label, 'flex-1'), button(action, onclick, true));
+        editor.appendChild(text('p', t('parents'), 'text-sm font-semibold'));
+        for (const p of a.genitori) {
+          editor.appendChild(line(p.email, t('unlink'), () => root.confirm(t('confirm'))
+            && change('scollega_genitore', { atleta_id: a.id, user_id: p.user_id })));
+        }
+        if (a.certificati.length) editor.appendChild(text('p', t('certificates'), 'text-sm font-semibold'));
+        for (const c of a.certificati) {
+          editor.appendChild(line(c.scadenza, t('remove'), () => root.confirm(t('confirm'))
+            && change('elimina_certificato', { atleta_id: a.id, id: c.id })));
+        }
+        editor.appendChild(button(t('deleteAthlete'), () => root.confirm(t('confirmAthlete'))
+          && change('elimina_atleta', { atleta_id: a.id }), true));
+        return editor;
+      });
+    }
+
     function draw() {
       box.replaceChildren();
       if (!data) return;
       if (!data.squadre.some(s => s.id === teamId)) teamId = data.squadre.length ? data.squadre[0].id : null;
       const manages = data.ruolo !== 'allenatore';
-      const tabs = ['trainings', 'matches', 'stats', ...(manages ? ['news', 'org'] : [])];
+      const tabs = ['trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])];
       if (!tabs.includes(tab)) tab = 'trainings';
       box.appendChild(el('nav', { className: 'flex flex-wrap gap-2' }, ...tabs.map(name =>
         el('button', { type: 'button', textContent: t(name), onclick: () => { tab = name; message.textContent = ''; draw(); },
@@ -256,11 +328,11 @@
         picker.onchange = () => { teamId = Number(picker.value); editing = null; draw(); };
         box.appendChild(field(t('team'), picker));
       }
-      const views = { trainings, matches, stats: statistics, news, org: organisation };
+      const views = { trainings, matches, stats: statistics, roster: athleteList, news, org: organisation };
       for (const node of views[tab]()) box.appendChild(node);
     }
 
-    return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; box.replaceChildren(); } };
+    return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; roster = null; box.replaceChildren(); } };
   }
 
   const api = { mount, stats, T };

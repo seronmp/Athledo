@@ -211,7 +211,7 @@
   }
 
   function renderCallUps(athletes, teamId, selected, label, empty) {
-    const members = athletes.filter(athlete => String(athlete.squadra_id) === String(teamId));
+    const members = athletes.filter(athlete => [athlete.squadra_id, ...(athlete.squadre_extra || [])].map(String).includes(String(teamId)));
     if (!members.length) return `<p class="text-xs text-slate-500">${escapeHtml(empty)}</p>`;
     return `<fieldset class="space-y-1"><legend class="text-xs font-medium text-slate-600">${escapeHtml(label)}</legend>` +
       members.map(athlete => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="convocati" value="${escapeHtml(athlete.id)}"${selected.map(String).includes(String(athlete.id)) ? ' checked' : ''}> ${escapeHtml(athlete.nome)}</label>`).join('') +

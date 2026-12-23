@@ -288,3 +288,10 @@ Test SQL (su un database di prova con lo schema `auth` simulato): `psql -f tests
 
 Eseguire [scheda-figlio.sql](scheda-figlio.sql) nel SQL Editor. Il genitore approvato aggiorna i dati del figlio nella scheda "Meine Kinder"; l'amministratore li legge in `allenatori.html`, scheda Organizzazione. Il caricamento del certificato con login segue lo stesso interruttore dell'invio pubblico (`invio_attivo`, vedi sopra) e il PDF compare nell'archivio certificati.
 
+
+## Gestione atleti
+
+Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamenti.sql`, `sezioni-allenatori.sql`, `scheda-figlio.sql`, `gestione-atleti.sql`.
+
+- Scheda "Atleti" (solo amministratori): taglie, ordine ricevuto/pagato, squadra principale e squadre aggiuntive, correzione di inserimenti errati. Un atleta con pagamenti non si elimina.
+- Una quota può indicare la "squadra dopo il pagamento": quando la quota risulta pagata, l'atleta passa automaticamente in quella squadra.

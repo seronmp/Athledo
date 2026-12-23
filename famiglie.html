@@ -151,7 +151,16 @@
           children.appendChild(item('li', child.nome + ' (' + child.squadra + ')', 'font-semibold'));
         }
         for (const request of data.richieste.filter(r => r.stato !== 'approved')) {
-          requests.appendChild(item('li', 'Anfrage für ' + request.nome + ': ' + (statusLabels[request.stato] || request.stato)));
+          const li = item('li', 'Anfrage für ' + request.nome + ': ' + (statusLabels[request.stato] || request.stato));
+          const remove = item('button', 'Löschen', 'ml-2 underline font-semibold');
+          remove.type = 'button';
+          remove.onclick = async () => {
+            const { error } = await client.rpc('portale_rimuovi_richiesta', { p_codice: clubCode, p_id: request.id });
+            if (error) message.textContent = 'Die Anfrage konnte nicht gelöscht werden.';
+            else await loadPortal();
+          };
+          li.appendChild(remove);
+          requests.appendChild(li);
         }
         for (const content of data.contenuti) {
           const li = item('li', '', 'border-t pt-3');
