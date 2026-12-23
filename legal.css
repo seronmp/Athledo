@@ -1,0 +1,9 @@
+@font-face{font-family:AthledoLogo;font-weight:800;src:url(sora-800.woff2) format('woff2')}
+body{margin:0;background:#100b1b;color:#e8e2f2;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+.logo{font:800 1.75rem AthledoLogo,system-ui,sans-serif;color:#d1d5db;text-decoration:none}.logo b{color:#a970f0}
+nav{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0 2rem;font-size:.9rem}
+a{color:#d8b4fe}h1{font-size:1.7rem;line-height:1.25;overflow-wrap:break-word;hyphens:auto}h2{font-size:1.1rem;margin-top:2rem;color:#fff}
+.draft{border:1px solid #b48a2c;border-radius:12px;padding:.75rem 1rem;color:#f5d580}
+mark{background:#fde68a;color:#1a1128;padding:0 .2em;border-radius:3px}.stand{margin-top:2.5rem;color:#aa9bbd;font-size:.85rem}
+@media print{body{background:#fff;color:#000}h2{color:#000}nav{display:none}.logo,.logo b,a{color:#000}}

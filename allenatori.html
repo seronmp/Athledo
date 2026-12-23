@@ -84,5 +84,6 @@
     for (const lang of ['it', 'de']) $('lang-' + lang).addEventListener('click', () => app && app.setLanguage(lang));
     if (app) client.auth.getSession().then(({ data }) => data.session && open());
   </script>
+<footer style="text-align:center;font-size:.8rem;margin:2rem 1rem;opacity:.8"><a href="impressum.html">Impressum</a> · <a href="privacy.html">Datenschutz · Privacy</a> · <a href="agb.html">AGB</a> · <a href="kontakt.html">Kontakt</a></footer>
 </body>
 </html>
