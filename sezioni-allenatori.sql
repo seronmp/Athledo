@@ -121,8 +121,10 @@ begin
       'squadre', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nome', s.nome, 'sezione_id', s.sezione_id,
           'gestita', s.id = any(v_gestite)) order by s.nome)
         from archivio_associazioni.squadre s where s.id = any(v_squadre)), '[]'),
-      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', a.squadra_id) order by a.nome)
-        from archivio_associazioni.atleti_portale a where a.squadra_id = any(v_squadre)), '[]'),
+      -- Una riga per iscrizione: chi gioca in due squadre compare in entrambe.
+      'atleti', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'squadra_id', i.squadra_id) order by a.nome)
+        from archivio_associazioni.iscrizioni i join archivio_associazioni.atleti_portale a on a.id = i.atleta_id
+        where i.squadra_id = any(v_squadre)), '[]'),
       'allenatori', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'nome', t.nome, 'con_accesso', t.user_id is not null,
           'squadre', coalesce((select jsonb_agg(x.squadra_id) from archivio_associazioni.allenatori_squadre x
             where x.allenatore_id = t.id and x.squadra_id = any(v_squadre)), '[]')) order by t.nome)
@@ -214,8 +216,8 @@ begin
     if not found then raise exception 'Partita non disponibile'; end if;
     delete from archivio_associazioni.convocazioni where contenuto_id = v_id;
     for v_presenza in select value from jsonb_array_elements_text(coalesce(p_dati->'convocati', '[]')) loop
-      if not exists (select 1 from archivio_associazioni.atleti_portale
-          where id = v_presenza.value::bigint and squadra_id = v_squadra) then
+      if not exists (select 1 from archivio_associazioni.iscrizioni
+          where atleta_id = v_presenza.value::bigint and squadra_id = v_squadra) then
         raise exception 'Atleta non appartenente alla squadra';
       end if;
       insert into archivio_associazioni.convocazioni (associazione_id, contenuto_id, atleta_id)
@@ -240,8 +242,8 @@ begin
       delete from archivio_associazioni.presenze where allenamento_id = v_id;
     end if;
     for v_presenza in select key, value from jsonb_each_text(coalesce(p_dati->'presenze', '{}')) loop
-      if not exists (select 1 from archivio_associazioni.atleti_portale
-          where id = v_presenza.key::bigint and squadra_id = v_squadra) then
+      if not exists (select 1 from archivio_associazioni.iscrizioni
+          where atleta_id = v_presenza.key::bigint and squadra_id = v_squadra) then
         raise exception 'Atleta non appartenente alla squadra';
       end if;
       insert into archivio_associazioni.presenze (associazione_id, allenamento_id, atleta_id, stato)

@@ -143,3 +143,8 @@ test('export downloads only when both sources and the authenticated session succ
   await assert.rejects(exportPaidTransactions(client, 'my-club'), /Authentication changed/);
   assert.equal(downloaded, '');
 });
+
+test('a season fee carries the team to move to after payment', () => {
+  const payload = buildFeePayload({ titolo: 'U11', importo: '50', squadra_id: '1', squadra_dopo_id: '2' });
+  assert.equal(payload.squadra_dopo_id, 2);
+});

@@ -2,7 +2,7 @@
 (function (root) {
   const FIELDS = [['data_nascita', 'Geburtsdatum', 'date'], ['indirizzo', 'Adresse', 'text', 300],
     ['telefono', 'Telefon', 'tel', 50], ['contatto_emergenza', 'Notfallkontakt (Name und Telefon)', 'text', 200],
-    ['taglia', 'Trikotgröße', 'text', 20]];
+    ['taglia', 'Trikotgröße', 'text', 20], ['taglia_pantaloni', 'Hosengröße', 'text', 20]];
 
   function certificateStatus(certificate, today) {
     if (!certificate) return 'Noch kein Attest hochgeladen.';
@@ -52,6 +52,8 @@
 
       const node = el('div', { className: 'bg-white p-6 rounded-xl border space-y-4' },
         text('h3', child.nome + ' · ' + child.squadra, 'font-bold'), data,
+        text('p', 'Bestellung: ' + (child.ordine_consegnato ? 'erhalten' : 'noch nicht erhalten') + ' · '
+          + (child.ordine_pagato ? 'bezahlt' : 'nicht bezahlt'), 'text-sm'),
         text('h4', 'Ärztliches Attest', 'font-bold border-t pt-4'),
         text('p', certificateStatus(child.certificato, new Date().toLocaleDateString('sv')), 'text-sm'));
       if (!uploadEnabled) {

@@ -32,6 +32,45 @@ create table if not exists archivio_associazioni.quote_dovute (
     references archivio_associazioni.atleti_portale(id, associazione_id)
 );
 
+-- Iscrizione alla stagione: al pagamento l'atleta passa dalla squadra della quota a quella indicata.
+alter table archivio_associazioni.quote
+  add column if not exists squadra_id bigint references archivio_associazioni.squadre(id) on delete set null,
+  add column if not exists squadra_dopo_id bigint references archivio_associazioni.squadre(id) on delete set null;
+
+create or replace function archivio_associazioni.assegna_squadra_dopo_pagamento()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_da bigint;
+  v_a bigint;
+begin
+  select squadra_id, squadra_dopo_id into v_da, v_a
+  from archivio_associazioni.quote where id = new.quota_id;
+  if v_a is null then return new; end if;
+  update archivio_associazioni.atleti_portale set squadra_id = v_a
+  where id = new.atleta_id and squadra_id = v_da;
+  if not found then
+    delete from archivio_associazioni.atleti_squadre where atleta_id = new.atleta_id and squadra_id = v_da;
+    insert into archivio_associazioni.atleti_squadre (associazione_id, atleta_id, squadra_id)
+    select new.associazione_id, new.atleta_id, v_a
+    where not exists (select 1 from archivio_associazioni.atleti_portale
+      where id = new.atleta_id and squadra_id = v_a)
+    on conflict do nothing;
+  end if;
+  delete from archivio_associazioni.atleti_squadre x using archivio_associazioni.atleti_portale a
+  where x.atleta_id = new.atleta_id and a.id = x.atleta_id and x.squadra_id = a.squadra_id;
+  return new;
+end;
+$$;
+
+revoke all on function archivio_associazioni.assegna_squadra_dopo_pagamento() from public, anon, authenticated;
+
+create or replace trigger assegna_squadra_dopo_pagamento
+  after update of stato on archivio_associazioni.quote_dovute
+  for each row when (old.stato = 'open' and new.stato = 'paid')
+  execute function archivio_associazioni.assegna_squadra_dopo_pagamento();
+
 revoke all on all tables in schema archivio_associazioni from public, anon, authenticated;
 
 create or replace function public.pagamenti_amministratore(
@@ -45,6 +84,7 @@ declare
   v_attivo boolean;
   v_quota bigint;
   v_squadra bigint;
+  v_dopo bigint;
   v_importo integer;
   v_righe integer;
   v_result jsonb;
@@ -80,13 +120,21 @@ begin
   elsif p_azione = 'quota' then
     v_squadra := (p_dati->>'squadra_id')::bigint;
     v_importo := (p_dati->>'importo_centesimi')::integer;
-    insert into archivio_associazioni.quote (associazione_id, titolo, importo_centesimi, scadenza)
-    values (v_associazione, trim(p_dati->>'titolo'), v_importo, nullif(p_dati->>'scadenza', '')::date)
+    v_dopo := nullif(p_dati->>'squadra_dopo_id', '')::bigint;
+    if v_dopo is not null and not exists (select 1 from archivio_associazioni.squadre
+        where id = v_dopo and associazione_id = v_associazione) then
+      raise exception 'Squadra non disponibile';
+    end if;
+    insert into archivio_associazioni.quote
+      (associazione_id, titolo, importo_centesimi, scadenza, squadra_id, squadra_dopo_id)
+    values (v_associazione, trim(p_dati->>'titolo'), v_importo, nullif(p_dati->>'scadenza', '')::date,
+      (select id from archivio_associazioni.squadre where id = v_squadra and associazione_id = v_associazione), v_dopo)
     returning id into v_quota;
     insert into archivio_associazioni.quote_dovute (associazione_id, quota_id, atleta_id)
     select v_associazione, v_quota, t.id
     from archivio_associazioni.atleti_portale t
-    where t.associazione_id = v_associazione and t.squadra_id = v_squadra;
+    join archivio_associazioni.iscrizioni i on i.atleta_id = t.id
+    where t.associazione_id = v_associazione and i.squadra_id = v_squadra;
     get diagnostics v_righe = row_count;
     if v_righe = 0 then raise exception 'Nessun atleta nella squadra'; end if;
   elsif p_azione = 'segna_pagato' then
