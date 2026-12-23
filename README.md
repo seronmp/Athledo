@@ -294,4 +294,5 @@ Eseguire [scheda-figlio.sql](scheda-figlio.sql) nel SQL Editor. Il genitore appr
 Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamenti.sql`, `sezioni-allenatori.sql`, `scheda-figlio.sql`, `gestione-atleti.sql`.
 
 - Scheda "Atleti" (solo amministratori): taglie, ordine ricevuto/pagato, squadra principale e squadre aggiuntive, correzione di inserimenti errati. Un atleta con pagamenti non si elimina.
+- A ogni quota si può associare un link `https://buy.stripe.com/…`: i genitori interessati vedono "Jetzt bezahlen". L'incasso si controlla su Stripe e la quota si segna pagata a mano.
 - Una quota può indicare la "squadra dopo il pagamento": quando la quota risulta pagata, l'atleta passa automaticamente in quella squadra.

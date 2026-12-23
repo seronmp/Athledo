@@ -19,6 +19,11 @@
       team: 'Team',
       teamAfter: 'Team nach der Zahlung (neue Saison, optional)',
       noChange: '– kein Wechsel –',
+      payLink: 'Zahlungslink für die Eltern (https://buy.stripe.com/…)',
+      saveLink: 'Link speichern',
+      linkHint: 'Eltern sehen den Button „Jetzt bezahlen“. Zahlungseingang in Stripe prüfen und dann hier als bezahlt markieren.',
+      linkInvalid: 'Der Link muss mit https://buy.stripe.com/ beginnen.',
+      linkSaved: 'Link gespeichert.',
       create: 'Für alle Athleten des Teams anlegen',
       fees: 'Angelegte Beiträge',
       noFees: 'Noch keine Beiträge.',
@@ -56,6 +61,11 @@
       team: 'Squadra',
       teamAfter: 'Squadra dopo il pagamento (nuova stagione, facoltativa)',
       noChange: '– nessun cambio –',
+      payLink: 'Link di pagamento per i genitori (https://buy.stripe.com/…)',
+      saveLink: 'Salva link',
+      linkHint: 'I genitori vedono il pulsante “Jetzt bezahlen”. Controlla l’incasso su Stripe e poi segna qui come pagato.',
+      linkInvalid: 'Il link deve iniziare con https://buy.stripe.com/.',
+      linkSaved: 'Link salvato.',
       create: 'Crea per tutti gli atleti della squadra',
       fees: 'Quote create',
       noFees: 'Nessuna quota.',
@@ -93,6 +103,12 @@
 
   function formatEuro(cents, lang) {
     return new Intl.NumberFormat(lang === 'it' ? 'it-IT' : 'de-DE', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+  }
+
+  // Leerer Text entfernt den Link; null bedeutet ungültig.
+  function parsePayLink(value) {
+    const link = String(value || '').trim();
+    return !link || /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]+$/.test(link) ? link : null;
   }
 
   function buildFeePayload(form) {
@@ -197,6 +213,12 @@
               <span class="text-slate-500 font-normal">(${paid} ${escapeHtml(t.of)} ${fee.dovute.length} ${escapeHtml(t.paid)})</span></p>
             <button type="button" data-action="delete-fee" class="${BUTTON} bg-rose-600 text-white">${escapeHtml(t.remove)}</button>
           </div>
+          <form data-form="link" class="flex flex-wrap items-end gap-2 mt-2">
+            <label class="text-xs font-medium text-slate-600 flex-1 min-w-[14rem]">${escapeHtml(t.payLink)}
+              <input name="link" type="url" value="${escapeHtml(fee.link || '')}" class="${INPUT}"></label>
+            <button class="${BUTTON} bg-emerald-600 text-white">${escapeHtml(t.saveLink)}</button>
+          </form>
+          <p class="text-xs text-slate-500 mt-1">${escapeHtml(t.linkHint)}</p>
           <ul class="text-sm mt-2 divide-y">${rows}</ul>
         </li>`;
     }).join('');
@@ -323,7 +345,16 @@
       }
     }
 
-    container.addEventListener('submit', event => {
+    container.addEventListener('submit', async event => {
+      const linkForm = event.target.closest('form[data-form="link"]');
+      if (linkForm) {
+        event.preventDefault();
+        const link = parsePayLink(new FormData(linkForm).get('link'));
+        if (link === null) { say(text('linkInvalid')); return; }
+        await run('link', { id: Number(linkForm.closest('[data-fee]').dataset.fee), link });
+        if (!container.querySelector('#gp-status')?.textContent) say(text('linkSaved'));
+        return;
+      }
       const form = event.target.closest('form[data-form="fee"]');
       if (!form) return;
       event.preventDefault();
@@ -360,7 +391,7 @@
     return { reload: () => reload(true), redraw: draw };
   }
 
-  const api = { escapeHtml, parseEuro, formatEuro, buildFeePayload, buildPaidCsv, exportPaidTransactions, render, mount };
+  const api = { escapeHtml, parsePayLink, parseEuro, formatEuro, buildFeePayload, buildPaidCsv, exportPaidTransactions, render, mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AthledoPagamenti = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -217,6 +217,13 @@
           li.appendChild(text);
           if (fee.stato === 'paid') {
             li.appendChild(item('span', 'Bezahlt', 'text-sm font-semibold text-emerald-700'));
+          } else if (/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]+$/.test(fee.link || '')) {
+            // client_reference_id erscheint bei Stripe und ordnet die Zahlung dem offenen Beitrag zu.
+            const link = item('a', 'Jetzt bezahlen', 'bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm');
+            link.href = fee.link + '?client_reference_id=beitrag-' + encodeURIComponent(fee.id);
+            link.target = '_blank';
+            link.rel = 'noopener';
+            li.appendChild(link);
           } else if (data.attivo) {
             const button = item('button', 'Jetzt bezahlen', 'bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm');
             button.addEventListener('click', () => pay(fee.id, button));
@@ -227,7 +234,7 @@
           list.appendChild(li);
         }
         document.getElementById('no-fees').classList.toggle('hidden', data.dovute.length !== 0);
-        document.getElementById('fees-note').classList.toggle('hidden', data.attivo || !data.dovute.some(f => f.stato === 'open'));
+        document.getElementById('fees-note').classList.toggle('hidden', data.attivo || !data.dovute.some(f => f.stato === 'open' && !f.link));
         section.classList.remove('hidden');
       } catch (error) {
         console.error('Beiträge nicht verfügbar:', error);

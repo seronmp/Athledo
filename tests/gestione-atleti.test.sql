@@ -44,7 +44,11 @@ begin
 
   perform public.pagamenti_amministratore('g-a','quota',jsonb_build_object('titolo','Iscrizione U11','importo_centesimi',5000,
     'squadra_id',u10,'squadra_dopo_id',u11));
+  due := (public.pagamenti_amministratore('g-a','elenco')->'quote'->0->>'id')::bigint;
+  perform public.pagamenti_amministratore('g-a','link',jsonb_build_object('id',due,'link','https://buy.stripe.com/test_1'));
+  perform pg_temp.negato(format('select public.pagamenti_amministratore(''g-a'',''link'',''{"id":%s,"link":"https://evil.test/x"}'')', due));
   perform pg_temp.come('d2');
+  if public.pagamenti_genitore('g-a')->'dovute'->0->>'link' <> 'https://buy.stripe.com/test_1' then raise exception 'Link'; end if;
   d := public.portale_genitore('g-a');
   if jsonb_array_length(d->'contenuti') <> 1 or d->'figli'->0->>'squadra' <> 'Prima, U10' then raise exception 'Due squadre: %', d; end if;
   k := public.scheda_figlio('g-a','elenco')->'figli'->0;
