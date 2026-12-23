@@ -39,7 +39,7 @@
 .cal-modal{background:#21172f;color:#f4efff;border:1px solid #514065;border-radius:18px;width:100%;max-width:430px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .cal-modal h4{background:linear-gradient(120deg,#4a2a86,#7c3aed);color:#fff;padding:16px 20px;font-weight:700}
 .cal-modal form{padding:16px 20px;display:grid;gap:12px}.cal-modal label{display:grid;gap:4px;font-size:11px;font-weight:700;text-transform:uppercase;color:#c4b8d8}
-.cal-modal input,.cal-modal textarea{border:1px solid #514065;background:#302141;color:#f4efff;color-scheme:dark;border-radius:10px;padding:9px;font-size:14px;width:100%;min-width:0}
+.cal-modal select.hidden{display:none}.cal-modal input,.cal-modal textarea,.cal-modal select{border:1px solid #514065;background:#302141;color:#f4efff;color-scheme:dark;border-radius:10px;padding:9px;font-size:14px;width:100%;min-width:0}
 .cal-row{display:flex;flex-wrap:wrap;gap:8px}.cal-row>label{flex:1;min-width:90px}.cal-msg{color:#fda4af;font-size:13px}
 .cal-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:12px}
 .cal-card{border:1px solid #514065;border-left:5px solid var(--c);border-radius:12px;padding:8px 10px;text-align:left;background:#302141;color:#f4efff;font-size:12px}`;
@@ -77,7 +77,7 @@
     return node;
   }
 
-  function mount(container, { type, client, code, getLang }) {
+  function mount(container, { type, client, code, getLang, getRole }) {
     if (!document.getElementById('cal-css')) document.head.append(el('style', { id: 'cal-css', textContent: CSS }));
     const field = type === 'campo';
     const key = field ? 'struttura_id' : 'mezzo_id';
@@ -133,7 +133,7 @@
       const b = el('button', { type: 'button', className: className + (e.plan ? ' plan' : ''),
         title: `${e.inizio}–${e.fine} · ${e.titolo} · ${e.resource}${e.autista ? ' · ' + e.autista : ''}${e.plan ? ' · ' + t().training : ''}` });
       b.style.setProperty('--c', e.color);
-      b.onclick = event => { event.stopPropagation(); if (!e.plan) openEntry(e); };
+      b.onclick = event => { event.stopPropagation(); if (!e.plan && e.modificabile !== false) openEntry(e); };
       return b;
     }
 
@@ -222,7 +222,7 @@
       if (!field) {
         box.append(el('div', { className: 'cal-bar', style: 'margin-top:16px' }, el('h3', { textContent: s.vehicles }), pill(s.addVehicle, true, () => openVehicle({ posti: 9 }))),
           el('div', { className: 'cal-cards' }, ...data.mezzi.map(m => {
-            const card = el('button', { type: 'button', className: 'cal-card', onclick: () => openVehicle(m) },
+            const card = el('button', { type: 'button', className: 'cal-card', onclick: () => { if (m.modificabile !== false) openVehicle(m); } },
               el('b', { textContent: m.nome }), el('br'), `${m.targa || '–'} · ${m.posti} ${s.seats}`, el('br'), m.note || '');
             card.style.setProperty('--c', color(m.id));
             return card;
@@ -310,11 +310,13 @@
       const plate = input(s.plate, { value: vehicle.targa || '', maxLength: 20 });
       const seats = input(s.seats, { type: 'number', value: vehicle.posti, min: 1, max: 60, required: true });
       const note = input(s.note, { value: vehicle.note || '', rows: 2, maxLength: 1000 });
-      dialog(vehicle.id ? vehicle.nome : s.addVehicle, [name.node, el('div', { className: 'cal-row' }, plate.node, seats.node), note.node], {
+      const section = el('select', { ariaLabel: 'Sektion' });
+      root.AthledoSektion?.fill(section, getRole?.(), getLang(), vehicle.sezione_id ?? undefined);
+      dialog(vehicle.id ? vehicle.nome : s.addVehicle, [name.node, el('div', { className: 'cal-row' }, plate.node, seats.node), section, note.node], {
         confirmText: s.confirmVehicle,
         onDelete: vehicle.id ? () => call('elimina_mezzo', { id: vehicle.id }).then(() => { filter = null; return null; }) : null,
         onSave: () => call('salva_mezzo', { id: vehicle.id || '', nome: name.control.value, targa: plate.control.value,
-          posti: seats.control.value, note: note.control.value }).then(() => null)
+          posti: seats.control.value, note: note.control.value, sezione_id: section.value }).then(() => null)
       });
     }
 
