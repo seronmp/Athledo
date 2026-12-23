@@ -12,7 +12,7 @@ Stato al 23.12.2026: **fase di prova**. Usare solo dati fittizi (vedi "Prima del
 | Allenatori e sezioni | [allenatori.html](allenatori.html) | Sezioni, squadre, allenamenti e presenze, partite, convocati, risultati, statistiche, notizie | DE, IT |
 | Genitori | [famiglie.html](famiglie.html) | Notizie, appuntamenti, partite, quote, dati e certificato del figlio | DE |
 
-Indirizzo: `https://seronmp.github.io/Athledo/` seguito da pagina e `?associazione=CODICE`.
+Indirizzo: `https://athledo.seron-app.com/` seguito da pagina e `?associazione=CODICE`.
 
 ## Cosa abbiamo fatto
 
@@ -87,7 +87,7 @@ Il genitore deve inserire la data di scadenza riportata sul certificato; l'archi
 
 L'amministratore accede alla [dashboard](index.html) tramite il link dedicato alla propria associazione e usa l'account Supabase autorizzato per quella associazione. La schermata di login non mostra un elenco di associazioni; il link stabilisce il contesto e la dashboard verifica comunque il permesso prima di mostrare l'interfaccia. L'archivio incorporato condivide la sessione e continua a verificare i permessi sul server per elenco e download.
 
-Su Cloudflare il percorso della dashboard è `/athledo/dashboard?associazione=CODICE`; su GitHub Pages è la pagina principale del progetto con lo stesso parametro. Senza il parametro la dashboard non consente l'accesso.
+La dashboard è la pagina principale, `https://athledo.seron-app.com/?associazione=CODICE`; la stessa versione resta disponibile anche su GitHub Pages. Senza il parametro la dashboard non consente l'accesso.
 
 Nella scheda "Beiträge" segnare una quota come pagata registra il pagamento manuale. Il CSV esporta le quote pagate e, se configurate, le sessioni Stripe pagate tramite link. Riporta importi lordi, non riconcilia rimborsi o commissioni e usa la data di creazione del checkout; verificare i movimenti in Stripe.
 
@@ -117,8 +117,8 @@ Per WhatsApp, compilare squadra, struttura e orario e generare l'anteprima. Il t
    Sostituire l'UUID con quello reale. Verificare che sia stata inserita una riga nella tabella amministratori: se il codice non esiste, la `select` non inserisce nulla. Per revocare l'accesso, eliminare la relativa riga. Non usare la chiave service role nelle pagine web.
 3. I link includono il codice dell'associazione; ad esempio, per SPG Obervinschgau:
 
-   - Invio: `https://seronmp.github.io/Athledo/certificato-mals.html?associazione=spg-obervinschgau`
-   - Archivio: `https://seronmp.github.io/Athledo/archivio-certificati.html?associazione=spg-obervinschgau`
+   - Invio: `https://athledo.seron-app.com/certificato-mals.html?associazione=spg-obervinschgau`
+   - Archivio: `https://athledo.seron-app.com/archivio-certificati.html?associazione=spg-obervinschgau`
 
    Per un'altra associazione usare il suo codice esatto nei due link. Il codice non è una password: i permessi sono verificati da Supabase. Senza codice valido le pagine non consentono l'invio o l'accesso.
 
@@ -157,7 +157,7 @@ L'endpoint di invio è pubblico: predisporre protezioni contro abuso e caricamen
 
 ## Portale famiglie
 
-Il [portale per i genitori](famiglie.html) è in tedesco e usa il link con il codice dell'associazione: `https://seronmp.github.io/Athledo/famiglie.html?associazione=spg-obervinschgau` (su Cloudflare `/athledo/famiglie?associazione=CODICE`). I genitori creano un account (o accedono), inviano la richiesta per il proprio figlio e, dopo l'approvazione dell'associazione, vedono comunicazioni, appuntamenti e partite della squadra del figlio, con i convocati.
+Il [portale per i genitori](famiglie.html) è in tedesco e usa il link con il codice dell'associazione: `https://athledo.seron-app.com/famiglie.html?associazione=spg-obervinschgau`. I genitori creano un account (o accedono), inviano la richiesta per il proprio figlio e, dopo l'approvazione dell'associazione, vedono comunicazioni, appuntamenti e partite della squadra del figlio, con i convocati.
 
 Configurazione: eseguire [portale-famiglie.sql](portale-famiglie.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Squadre, atleti, approvazioni delle richieste, comunicazioni, appuntamenti e partite (con convocati) si gestiscono dalla scheda "Familienportal" della [dashboard](index.html), implementata in [gestione.js](gestione.js). In alternativa, si possono inserire dal SQL Editor, ad esempio:
 
