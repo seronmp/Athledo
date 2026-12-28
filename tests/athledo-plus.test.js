@@ -98,6 +98,13 @@ test('Plus layout initializes, navigates and switches languages', async () => {
   context.setLanguage('it');
   assert.equal(element('tab-board').textContent, 'Bacheca');
   assert.equal(element('section-board').children[1].children[1].attributes.placeholder, 'Titolo');
+  const postForm = element('section-board').children[1];
+  const template = postForm.children.find(child => child.tagName === 'select' && child.children.length === 9);
+  template.value = '1';
+  template.onchange();
+  const [title, text] = postForm.inputs;
+  assert.equal(title.value, 'Erinnerung zur Anmeldung');
+  assert.match(text.value, /https:\/\/example\.test\/famiglie\.html/);
   assert.equal(actions[2].children[1].textContent, 'Certificati medici');
   actions[2].onclick();
   assert.equal(element('section-certificates').classList.contains('hidden'), false);

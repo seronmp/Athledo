@@ -85,7 +85,7 @@
     ap_board_note: 'La bacheca serve per condividere su WhatsApp ed è salvata solo in questo browser. Per informare i genitori nel portale usa Trainer & Sektionen → Notizie.',
     ap_new_event: 'Nuovo appuntamento', ap_new_post: 'Nuova comunicazione', ap_pick: 'Riprendi da Trainer & Sektionen…',
     ap_title: 'Titolo', ap_place: 'Luogo', ap_text: 'Messaggio', ap_add: 'Pubblica',
-    ap_yes: 'Presente', ap_no: 'Assente', ap_share: 'Condividi su WhatsApp'
+    ap_template: 'Scegli un modello di messaggio…', ap_yes: 'Presente', ap_no: 'Assente', ap_share: 'Condividi su WhatsApp'
   });
   Object.assign(dict.de, {
     ap_home: 'Start', ap_board: 'Pinnwand',
@@ -99,7 +99,7 @@
     ap_board_note: 'Die Pinnwand dient zum Teilen über WhatsApp und wird nur in diesem Browser gespeichert. Um Eltern im Portal zu informieren: Trainer & Sektionen → Neuigkeiten.',
     ap_new_event: 'Neuer Termin', ap_new_post: 'Neue Mitteilung', ap_pick: 'Aus Trainer & Sektionen übernehmen…',
     ap_title: 'Titel', ap_place: 'Ort', ap_text: 'Nachricht', ap_add: 'Veröffentlichen',
-    ap_yes: 'Dabei', ap_no: 'Abwesend', ap_share: 'Über WhatsApp teilen'
+    ap_template: 'Vorlage wählen…', ap_yes: 'Dabei', ap_no: 'Abwesend', ap_share: 'Über WhatsApp teilen'
   });
 
   const STORAGE_KEYS = {
@@ -124,6 +124,18 @@
   }
 
   const posts = loadJson(STORAGE_KEYS.posts, []);
+
+  // Vorlagen für Nachrichten an die Eltern: immer deutsch, [Klammern] vor dem Senden ersetzen.
+  const templates = (link) => [
+    ['Sektion startet auf Athledo', `Liebe Eltern,\nab heute ist die Sektion [Sektion] von [Verein] auf Athledo registriert. Dort findet ihr Neuigkeiten, Termine und Spiele der Mannschaft eures Kindes an einem Ort.\n\nSo geht's:\n1. Link öffnen: ${link}\n2. „Konto erstellen“ (Passwort mit mindestens 8 Zeichen) und die E-Mail bestätigen\n3. Anmelden und unter „Meine Kinder“ Vor- und Nachname des Kindes senden\nDer Verein prüft jede Anfrage, danach seht ihr die Inhalte.\n\nSportliche Grüße\n[Name]`],
+    ['Erinnerung zur Anmeldung', `Liebe Eltern, einige haben sich noch nicht bei Athledo angemeldet. Bitte holt das bis [Datum] nach: ${link}\nFragen beantwortet [Name, Telefon oder E-Mail]. Danke!`],
+    ['Kind ist freigegeben', `Hallo [Name], dein Kind [Vorname] ist jetzt freigegeben. Melde dich an, um Termine und Neuigkeiten zu sehen: ${link}`],
+    ['Training am [Datum] abgesagt', 'Das Training am [Datum] um [Uhrzeit] fällt aus ([Grund]). Nächstes Training: [Datum, Uhrzeit, Ort].'],
+    ['Neue Trainingszeit ab [Datum]', 'Ab [Datum] trainieren wir am [Wochentag] von [Uhrzeit] bis [Uhrzeit] in [Ort].'],
+    ['[Spiel / Turnier] am [Datum]', 'Treffpunkt: [Uhrzeit, Ort]. Beginn: [Uhrzeit]. Bitte mitbringen: [Ausrüstung]. Zu- oder Absage bis [Datum] an [Name].'],
+    ['Atteste prüfen bis [Datum]', `Bitte prüft unter „Meine Kinder“, ob das ärztliche Attest noch gültig ist. Falls nicht, ladet das neue als PDF (höchstens 5 MB) mit Ablaufdatum hoch. Ist das Hochladen dort nicht möglich, gebt es bei [Name] ab.\n${link}`],
+    ['Beitrag [Saison] bis [Datum]', 'Der Beitrag für die Saison [Saison] beträgt [Betrag] und ist bis [Datum] fällig. Details findet ihr unter „Beiträge“. Fragen an [Name].']
+  ];
 
   const h = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -262,6 +274,20 @@
       text.value = [c.descrizione, c.teams.join(', '), c.inizio && when(c.inizio), c.luogo].filter(Boolean).join('\n');
     };
     postForm.insertBefore ? postForm.insertBefore(picker, postForm.inputs[0]) : postForm.append(picker);
+    const club = new URL(location.href).searchParams?.get('associazione');
+    const parents = new URL('famiglie.html', location.href);
+    if (club) parents.searchParams.set('associazione', club);
+    const choices = templates(parents.href);
+    const template = h('select', {}, T('option', 'ap_template', { value: '' }),
+      ...choices.map(([name], i) => h('option', { value: String(i) }, name)));
+    template.onchange = () => {
+      const choice = choices[template.value];
+      if (template.value === '' || !choice) return;
+      const [title, text] = postForm.inputs;
+      [title.value, text.value] = choice;
+      text.rows = 10;
+    };
+    postForm.insertBefore ? postForm.insertBefore(template, postForm.inputs[0]) : postForm.append(template);
     sections.board.append(T('p', 'ap_board_note', { className: 'ap-home-demo' }), postForm, lists.board);
   }
 
@@ -272,7 +298,7 @@
 
     lists.board.replaceChildren(...posts.map((p) => h('div', { className: 'ap-card' },
       h('h3', {}, p.title),
-      h('p', { className: 'text-sm' }, p.text),
+      h('p', { className: 'text-sm whitespace-pre-line' }, p.text),
       share(`${p.title}\n${p.text}`)
     )));
   }
