@@ -834,6 +834,17 @@
       athletes.splice(0, athletes.length, ...(data.atleti || []));
       dynamicFields = data.campi || [];
       renderAthletes();
+      addCertificates();
+    }
+
+    // Die Portalliste enthält keine Atteste; für die Zähler oben aus der Athletenverwaltung ergänzen.
+    async function addCertificates() {
+      const code = new URL(location.href).searchParams.get('associazione');
+      const { data: rows, error } = await supabaseClient.rpc('gestione_atleti', { p_codice: code, p_azione: 'elenco', p_dati: {} });
+      if (error) { console.error('Atteste nicht geladen:', error); return; }
+      const byId = new Map((rows || []).map(row => [row.id, row.certificati]));
+      athletes.forEach(athlete => { athlete.certificati = byId.get(athlete.id) || []; });
+      renderAthletes();
     }
 
     let memberTools;
