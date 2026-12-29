@@ -191,6 +191,9 @@
     }
   }
 
+  // Stripe Connect erst einschalten, wenn die Funktion connect-onboarding veröffentlicht ist.
+  const STRIPE_CONNECT = false;
+
   const INPUT = 'w-full rounded border border-slate-300 text-sm p-2';
   const BUTTON = 'px-3 py-1.5 rounded-lg text-xs font-semibold';
 
@@ -228,7 +231,7 @@
         <div><h2 class="text-lg font-bold text-slate-800">${escapeHtml(t.title)}</h2><p class="text-sm text-slate-600">${escapeHtml(t.intro)}</p></div>
         <p id="gp-status" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
 
-        <section class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+        ${STRIPE_CONNECT ? `<section class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
           <h3 class="font-bold">${escapeHtml(t.stripe)}</h3>
           <p class="text-sm ${stripeClass}">${escapeHtml(stripeText)}</p>
           <div class="flex flex-wrap gap-2">
@@ -236,7 +239,7 @@
             ${data.collegato ? `<button type="button" data-action="panel" class="${BUTTON} border border-slate-300">${escapeHtml(t.panel)}</button>` : ''}
             <button type="button" data-action="refresh" class="${BUTTON} border border-slate-300">${escapeHtml(t.refresh)}</button>
           </div>
-        </section>
+        </section>` : ''}
 
         <section class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
           <h3 class="font-bold">${escapeHtml(t.newFee)}</h3>
@@ -303,7 +306,7 @@
 
     async function reload(syncStripe) {
       try {
-        if (syncStripe) await connectFunction('stato').catch(error => console.error('Stripe-Status:', error));
+        if (syncStripe && STRIPE_CONNECT) await connectFunction('stato').catch(error => console.error('Stripe-Status:', error));
         const [fees, overview] = await Promise.all([
           call('elenco'),
           client.rpc('portale_amministratore', { p_codice: code, p_azione: 'elenco', p_dati: {} })
