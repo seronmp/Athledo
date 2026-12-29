@@ -2,10 +2,11 @@
   const translations = {
     it: {
       title: 'Piano settimanale ricorrente', description: 'Gli allenamenti si ripetono ogni settimana e sono condivisi con gli amministratori della società.',
-      day: 'Giorno', start: 'Dalle', end: 'Alle', team: 'Squadra', facility: 'Campo o palestra',
+      day: 'Giorno', start: 'Dalle', end: 'Alle', from: 'Valido dal (facoltativo)', until: 'fino al (facoltativo)',
+      since: 'dal', to: 'fino al', noPeriod: 'Periodo non salvato: eseguire piano-periodo.sql in Supabase.', team: 'Squadra', facility: 'Campo o palestra',
       add: 'Aggiungi allenamento', save: 'Salva modifiche', cancel: 'Annulla', edit: 'Modifica', remove: 'Elimina',
       empty: 'Nessun allenamento nel piano.', confirm: 'Eliminare questo allenamento?',
-      invalid: 'Controlla giorno, orari, squadra e struttura. La fine deve essere successiva all’inizio.',
+      invalid: 'Controlla giorno, orari, date, squadra e struttura. La fine deve essere successiva all’inizio.',
       loadError: 'Impossibile caricare il piano. Verifica la configurazione Supabase e riprova.',
       saveError: 'Impossibile salvare. I dati non sono stati confermati; riprova.',
       refreshError: 'Modifica salvata, ma impossibile aggiornare il piano. Ricarica la sezione.',
@@ -13,16 +14,19 @@
     },
     de: {
       title: 'Wiederkehrender Wochenplan', description: 'Die Trainings wiederholen sich jede Woche und sind für die Vereinsadministratoren sichtbar.',
-      day: 'Tag', start: 'Von', end: 'Bis', team: 'Mannschaft', facility: 'Platz oder Halle',
+      day: 'Tag', start: 'Von', end: 'Bis', from: 'Gültig ab (optional)', until: 'bis einschließlich (optional)',
+      since: 'ab', to: 'bis', noPeriod: 'Zeitraum nicht gespeichert: bitte piano-periodo.sql in Supabase ausführen.', team: 'Mannschaft', facility: 'Platz oder Halle',
       add: 'Training hinzufügen', save: 'Änderungen speichern', cancel: 'Abbrechen', edit: 'Bearbeiten', remove: 'Löschen',
       empty: 'Noch keine Trainings im Wochenplan.', confirm: 'Dieses Training löschen?',
-      invalid: 'Bitte Tag, Uhrzeiten, Mannschaft und Anlage prüfen. Das Ende muss nach dem Beginn liegen.',
+      invalid: 'Bitte Tag, Uhrzeiten, Zeitraum, Mannschaft und Anlage prüfen. Das Ende muss nach dem Beginn liegen.',
       loadError: 'Der Wochenplan konnte nicht geladen werden. Bitte Supabase-Konfiguration prüfen und erneut versuchen.',
       saveError: 'Speichern fehlgeschlagen. Die Änderung wurde nicht bestätigt; bitte erneut versuchen.',
       refreshError: 'Änderung gespeichert, aber der Wochenplan konnte nicht aktualisiert werden. Bitte den Bereich erneut öffnen.',
       days: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
     }
   };
+
+  const FIELDS = ['giorno', 'inizio', 'fine', 'squadra', 'struttura', 'data_inizio', 'data_fine'];
 
   function validate(values) {
     const giorno = Number(values.giorno);
@@ -32,7 +36,13 @@
     if (!Number.isInteger(giorno) || giorno < 1 || giorno > 7 ||
         !validTime(values.inizio) || !validTime(values.fine) || values.inizio >= values.fine ||
         !squadra || squadra.length > 150 || !struttura || struttura.length > 150) return null;
+    const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    const { data_inizio, data_fine } = values;
+    if ((data_inizio && !validDate(data_inizio)) || (data_fine && !validDate(data_fine)) ||
+        (data_inizio && data_fine && data_fine < data_inizio)) return null;
     const result = { giorno, inizio: values.inizio, fine: values.fine, squadra, struttura };
+    if (data_inizio) result.data_inizio = data_inizio;
+    if (data_fine) result.data_fine = data_fine;
     if (values.id) result.id = values.id;
     return result;
   }
@@ -47,6 +57,8 @@
           <label class="text-sm"><span data-plan-text="start"></span><input name="inizio" type="time" required class="block w-full p-2 border rounded-lg"></label>
           <label class="text-sm"><span data-plan-text="end"></span><input name="fine" type="time" required class="block w-full p-2 border rounded-lg"></label>
           <label class="text-sm"><span data-plan-text="team"></span><input name="squadra" maxlength="150" required class="block w-full p-2 border rounded-lg"></label>
+          <label class="text-sm"><span data-plan-text="from"></span><input name="data_inizio" type="date" class="block w-full p-2 border rounded-lg"></label>
+          <label class="text-sm"><span data-plan-text="until"></span><input name="data_fine" type="date" class="block w-full p-2 border rounded-lg"></label>
           <label class="text-sm"><span data-plan-text="facility"></span><input name="struttura" maxlength="150" required class="block w-full p-2 border rounded-lg"></label>
           <select name="sezione_id" aria-label="Sektion" class="hidden w-full p-2 border rounded-lg"></select>
           <div class="flex items-end gap-2"><button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg"></button>
@@ -91,6 +103,13 @@
       submit.textContent = t().add;
     }
 
+    const day = value => value.split('-').reverse().join('.');
+    function period({ data_inizio, data_fine }) {
+      if (data_inizio && data_fine) return ` · ${day(data_inizio)} – ${day(data_fine)}`;
+      if (data_inizio) return ` · ${t().since} ${day(data_inizio)}`;
+      return data_fine ? ` · ${t().to} ${day(data_fine)}` : '';
+    }
+
     function render() {
       list.replaceChildren();
       empty.classList.toggle('hidden', !loaded || entries.length !== 0);
@@ -99,7 +118,7 @@
         row.className = 'flex flex-wrap items-center gap-3 py-3';
         const details = document.createElement('span');
         details.className = 'flex-1 min-w-[12rem] text-sm';
-        details.textContent = `${t().days[entry.giorno - 1]} · ${entry.inizio}–${entry.fine} · ${entry.squadra} · ${entry.struttura}`;
+        details.textContent = `${t().days[entry.giorno - 1]} · ${entry.inizio}–${entry.fine} · ${entry.squadra} · ${entry.struttura}${period(entry)}`;
         const edit = document.createElement('button');
         edit.type = 'button';
         edit.className = 'px-3 py-1 border rounded-lg text-sm';
@@ -107,7 +126,7 @@
         edit.disabled = busy;
         edit.addEventListener('click', () => {
           editId = entry.id;
-          for (const name of ['giorno', 'inizio', 'fine', 'squadra', 'struttura']) form.elements[name].value = entry[name];
+          for (const name of FIELDS) form.elements[name].value = entry[name] || '';
           fillSection(entry.sezione_id);
           submit.textContent = t().save;
           cancel.classList.remove('hidden');
@@ -185,7 +204,9 @@
           if (!Array.isArray(result)) throw new Error('Invalid weekly plan response');
           entries = result;
           loaded = true;
-          setStatus('');
+          // Ein alter Datenbankstand ignoriert den Zeitraum stillschweigend: darauf hinweisen.
+          const lost = action === 'salva' && (data.data_inizio || data.data_fine) && !result.some(entry => 'data_inizio' in entry);
+          setStatus(lost ? 'noPeriod' : '');
         } catch (error) {
           if (current !== generation) return;
           console.error('Aggiornamento piano settimanale fallito:', error);
@@ -209,11 +230,14 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const values = {};
-      for (const name of ['giorno', 'inizio', 'fine', 'squadra', 'struttura']) values[name] = form.elements[name].value;
+      for (const name of FIELDS) values[name] = form.elements[name].value;
       if (editId !== null) values.id = editId;
       const payload = validate(values);
       if (!payload) { setStatus('invalid'); return; }
       if (form.elements.sezione_id) payload.sezione_id = form.elements.sezione_id.value;
+      // Leere Felder mitschicken, damit ein Zeitraum auch wieder entfernt werden kann.
+      payload.data_inizio = values.data_inizio || '';
+      payload.data_fine = values.data_fine || '';
       mutate('salva', payload);
     });
     cancel.addEventListener('click', () => { reset(); setStatus(''); });

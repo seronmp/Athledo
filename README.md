@@ -98,7 +98,8 @@ Nel SQL Editor di Supabase, in quest'ordine:
 9. `classifiche.sql`
 10. `testi-associazione.sql`
 11. `calendario.sql` (calendario campi e pulmini)
-12. `sektionen-rechte.sql` (permessi per sezione; per ultimo)
+12. `sektionen-rechte.sql` (permessi per sezione)
+13. `piano-periodo.sql` (data iniziale e finale degli allenamenti ricorrenti)
 
 Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 
@@ -152,7 +153,7 @@ Nella scheda "Beiträge" segnare una quota come pagata registra il pagamento man
 
 ### Piano settimanale e messaggio WhatsApp
 
-Eseguire [piano-settimanale.sql](piano-settimanale.sql) e [strutture.sql](strutture.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Nella scheda Campi e palestre, gli amministratori autorizzati possono aggiungere, modificare ed eliminare allenamenti ricorrenti per giorno, orario, squadra e struttura; il piano è visibile agli amministratori dell'associazione e, per la propria sezione, ai responsabili. L'orario di fine deve essere successivo all'inizio nello stesso giorno; non è previsto il controllo delle sovrapposizioni. Le strutture, distinte tra estive e invernali, seguono le regole dei permessi per sezione. La lista è indipendente dal piano settimanale e dal selettore WhatsApp: rinominare o eliminare una struttura non aggiorna il piano esistente.
+Eseguire [piano-settimanale.sql](piano-settimanale.sql) e [strutture.sql](strutture.sql) nel SQL Editor dopo [associazioni.sql](associazioni.sql). Nella scheda Campi e palestre, gli amministratori autorizzati possono aggiungere, modificare ed eliminare allenamenti ricorrenti per giorno, orario, squadra e struttura; il piano è visibile agli amministratori dell'associazione e, per la propria sezione, ai responsabili. Ogni allenamento può avere una data iniziale e una finale (facoltative, comprese): nel calendario compare solo in quel periodo. L'orario di fine deve essere successivo all'inizio nello stesso giorno; non è previsto il controllo delle sovrapposizioni. Le strutture, distinte tra estive e invernali, seguono le regole dei permessi per sezione. La lista è indipendente dal piano settimanale e dal selettore WhatsApp: rinominare o eliminare una struttura non aggiorna il piano esistente.
 
 Per WhatsApp, compilare squadra, struttura e orario e generare l'anteprima. Il testo può essere modificato prima di aprire WhatsApp; l'invio va confermato lì. Il messaggio non viene salvato nel piano.
 

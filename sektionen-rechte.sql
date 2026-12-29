@@ -5,6 +5,8 @@
 alter table archivio_associazioni.strutture add column if not exists sezione_id bigint references archivio_associazioni.sezioni(id) on delete set null;
 alter table archivio_associazioni.mezzi add column if not exists sezione_id bigint references archivio_associazioni.sezioni(id) on delete set null;
 alter table archivio_associazioni.piano_settimanale add column if not exists sezione_id bigint references archivio_associazioni.sezioni(id) on delete set null;
+alter table archivio_associazioni.piano_settimanale add column if not exists data_inizio date;
+alter table archivio_associazioni.piano_settimanale add column if not exists data_fine date;
 alter table archivio_associazioni.prenotazioni add column if not exists sezione_id bigint references archivio_associazioni.sezioni(id) on delete set null;
 
 create or replace function archivio_associazioni.ambito(p_codice text, out ass bigint, out admin boolean, out sezioni bigint[])
@@ -117,7 +119,8 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object(
       'id', p.id, 'giorno', p.giorno,
       'inizio', to_char(p.inizio, 'HH24:MI'), 'fine', to_char(p.fine, 'HH24:MI'),
-      'squadra', p.squadra, 'struttura', p.struttura, 'sezione_id', p.sezione_id
+      'squadra', p.squadra, 'struttura', p.struttura, 'sezione_id', p.sezione_id,
+      'data_inizio', p.data_inizio, 'data_fine', p.data_fine
     ) order by p.giorno, p.inizio, p.id), '[]'::jsonb)
     into v_elenco from archivio_associazioni.piano_settimanale p
     where p.associazione_id = v_associazione and (v_admin or p.sezione_id = any(v_sez));
@@ -131,16 +134,19 @@ begin
     end if;
     if v_id is null then
       insert into archivio_associazioni.piano_settimanale
-        (associazione_id, sezione_id, giorno, inizio, fine, squadra, struttura)
+        (associazione_id, sezione_id, giorno, inizio, fine, squadra, struttura, data_inizio, data_fine)
       values (v_associazione, v_sezione, (p_dati->>'giorno')::smallint,
         (p_dati->>'inizio')::time, (p_dati->>'fine')::time,
-        trim(p_dati->>'squadra'), trim(p_dati->>'struttura'));
+        trim(p_dati->>'squadra'), trim(p_dati->>'struttura'),
+        nullif(p_dati->>'data_inizio', '')::date, nullif(p_dati->>'data_fine', '')::date);
     else
       update archivio_associazioni.piano_settimanale
       set sezione_id = case when p_dati ? 'sezione_id' then v_sezione else sezione_id end,
           giorno = (p_dati->>'giorno')::smallint,
           inizio = (p_dati->>'inizio')::time, fine = (p_dati->>'fine')::time,
-          squadra = trim(p_dati->>'squadra'), struttura = trim(p_dati->>'struttura')
+          squadra = trim(p_dati->>'squadra'), struttura = trim(p_dati->>'struttura'),
+          data_inizio = case when p_dati ? 'data_inizio' then nullif(p_dati->>'data_inizio', '')::date else data_inizio end,
+          data_fine = case when p_dati ? 'data_fine' then nullif(p_dati->>'data_fine', '')::date else data_fine end
       where id = v_id and associazione_id = v_associazione and (v_admin or sezione_id = any(v_sez));
       if not found then raise exception 'Allenamento non disponibile'; end if;
     end if;
@@ -184,7 +190,8 @@ begin
       'squadre', (select coalesce(jsonb_agg(nome order by nome), '[]'::jsonb)
                   from archivio_associazioni.squadre where associazione_id = v and (v_admin or sezione_id = any(v_sez))),
       'piano', (select coalesce(jsonb_agg(jsonb_build_object('giorno', giorno, 'inizio', to_char(inizio, 'HH24:MI'),
-                  'fine', to_char(fine, 'HH24:MI'), 'squadra', squadra, 'struttura', struttura)), '[]'::jsonb)
+                  'fine', to_char(fine, 'HH24:MI'), 'squadra', squadra, 'struttura', struttura,
+                  'data_inizio', data_inizio, 'data_fine', data_fine)), '[]'::jsonb)
                 from archivio_associazioni.piano_settimanale p where p.associazione_id = v and (v_admin or p.sezione_id = any(v_sez)
                   or exists (select 1 from archivio_associazioni.strutture s where s.associazione_id = v and s.sezione_id is null
                     and lower(trim(s.nome)) = lower(trim(p.struttura))))),
