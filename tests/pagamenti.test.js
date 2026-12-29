@@ -79,10 +79,10 @@ test('manual payment marking persists through the administrator RPC and reloads 
   assert.match(container.innerHTML, /Anna/);
 });
 
-test('rendering of a missing Stripe account offers to connect', () => {
+test('the Stripe Connect card stays hidden until the server function is published', () => {
   const html = render({ collegato: false, attivo: false, quote: [] }, [], 'it');
-  assert.ok(html.includes('data-action="connect"'));
-  assert.ok(html.includes('Crea prima una squadra con atleti'));
+  assert.ok(!html.includes('data-action="connect"'));
+  assert.ok(!html.includes('Stripe)'));
 });
 
 test('CSV exports paid fees and link payments, deduplicates sessions and neutralizes spreadsheet formulas', () => {
