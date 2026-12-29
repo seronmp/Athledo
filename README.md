@@ -100,6 +100,7 @@ Nel SQL Editor di Supabase, in quest'ordine:
 11. `calendario.sql` (calendario campi e pulmini)
 12. `sektionen-rechte.sql` (permessi per sezione)
 13. `piano-periodo.sql` (data iniziale e finale degli allenamenti ricorrenti)
+14. `mitglieder-import.sql` (importazione CSV dei soci e scheda del socio; rieseguirlo dopo ogni nuova esecuzione di `sektionen-rechte.sql` o `gestione-atleti.sql`)
 
 Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 
@@ -130,6 +131,8 @@ In [superadmin.sql](superadmin.sql) indicare e-mail e codici delle associazioni,
 - Notifiche ai genitori, risposta presente/assente, portale genitori anche in italiano.
 
 ## Test
+
+**Importazione soci:** nella scheda Mitglieder l'amministratore carica un CSV con intestazione `Name;Mannschaft;E-Mail` (e-mail facoltativa). I nomi già presenti nella squadra non vengono duplicati. L'e-mail è solo un dato di contatto: non collega il genitore, che va sempre approvato.
 
 `node --test tests/*.test.js`. I file `tests/*.test.sql` richiedono un database PostgreSQL di prova con lo schema `auth` simulato.
 
