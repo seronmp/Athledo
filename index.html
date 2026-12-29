@@ -12,7 +12,7 @@
   <style>
     /* Sektionsleitung: nur die eigenen Bereiche; die Rechte prüft die Datenbank. */
     body.rolle-sektion nav.dashboard-nav button:not(#tab-coaches):not(#tab-athletes):not(#tab-facilities):not(#tab-fleet),
-    body.rolle-sektion #manage-fields, body.rolle-sektion #parent-link { display: none !important; }
+    body.rolle-sektion .nur-verein, body.rolle-sektion #manage-fields, body.rolle-sektion #parent-link { display: none !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
@@ -117,6 +117,7 @@
             <div>
               <h2 class="text-lg font-bold text-slate-800" data-i18n="athletes_list">Anagrafica Atleti</h2>
                           </div>
+            <button type="button" id="csv-import" onclick="openCsvImport()" class="nur-verein border border-emerald-600 text-emerald-700 font-semibold px-4 py-2 rounded-lg text-sm">CSV importieren</button>
             <form onsubmit="handleAddAthlete(event)" class="flex flex-wrap items-center gap-2">
               <input id="athlete-add-name" required maxlength="150" data-i18n-placeholder="athlete_name_placeholder" placeholder="z. B. Jonas Kofler" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500">
               <select id="athlete-add-team" required class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
@@ -835,7 +836,19 @@
       renderAthletes();
     }
 
+    let memberTools;
+    function members() {
+      memberTools = memberTools || window.AthledoMitglieder.mount({ doc: document, client: supabaseClient,
+        code: new URL(location.href).searchParams.get('associazione'), getLang: () => currentLang,
+        reload: () => window.familyAdmin.reload() });
+      return memberTools;
+    }
+    window.openCsvImport = () => members().openImport();
+    window.openMemberCard = id => members().openCard(id);
+
     function renderAthletes() {
+      const importButton = document.getElementById('csv-import');
+      if (importButton) importButton.textContent = currentLang === 'it' ? 'Importa CSV' : 'CSV importieren';
       const tbody = document.getElementById('athletes-tbody');
       const countLabel = document.getElementById('athletes-count');
       if (!tbody) return;
@@ -870,6 +883,7 @@
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>${escapeAttr(athlete.nome)}</span>
               ${renderField ? dynamicFields.map(field => renderField(athlete, field, currentLang)).join('') : ''}
+              <button type="button" data-card="${escapeAttr(athlete.id)}" onclick="openMemberCard(this.dataset.card)" class="nur-verein px-3 py-1 rounded-lg border border-slate-300 text-xs font-semibold">${currentLang === 'it' ? 'Scheda' : 'Karte'}</button>
             </div>
           </td>
           <td class="p-4"><select data-team-athlete="${escapeAttr(athlete.id)}" aria-label="${escapeAttr(translate('th_team'))}" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">${[...teamNames].map(([id, name]) => `<option value="${escapeAttr(id)}"${id === athlete.squadra_id ? ' selected' : ''}>${escapeAttr(name)}</option>`).join('')}</select></td>
@@ -1037,6 +1051,7 @@
   <script src="calendario.js"></script>
   <script src="whatsapp-preview.js"></script>
   <script src="gestione.js"></script>
+  <script src="mitglieder.js"></script>
   <script src="pagamenti.js"></script>
    <script src="athledo-plus.js"></script>
   <script src="pwa.js"></script>
