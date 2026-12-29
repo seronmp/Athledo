@@ -52,6 +52,11 @@
   const clock = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
   // Überlappende Termine eines Tages nebeneinander anordnen.
+  // Wochenplan-Einträge gelten nur in ihrem Zeitraum (ohne Datum: immer). Daten als JJJJ-MM-TT.
+  function runsOn(entry, date) {
+    return (!entry.data_inizio || date >= entry.data_inizio) && (!entry.data_fine || date <= entry.data_fine);
+  }
+
   function lanes(events) {
     const sorted = [...events].sort((a, b) => minutes(a.inizio) - minutes(b.inizio));
     let group = [], ends = [], limit = 0;
@@ -120,7 +125,7 @@
       const list = data.prenotazioni.filter(p => p[key] && p.data === date && (!filter || p[key] === filter))
         .map(p => ({ ...p, color: color(p[key]), resource: resources().find(r => r.id === p[key])?.nome || '' }));
       if (field) {
-        for (const p of data.piano.filter(p => p.giorno === ((day.getDay() + 6) % 7) + 1)) {
+        for (const p of data.piano.filter(p => p.giorno === ((day.getDay() + 6) % 7) + 1 && runsOn(p, date))) {
           const match = resources().find(r => r.nome.trim().toLowerCase() === p.struttura.trim().toLowerCase());
           if (filter && match?.id !== filter) continue;
           list.push({ inizio: p.inizio, fine: p.fine, titolo: p.squadra, resource: p.struttura, plan: true, color: match ? color(match.id) : '#8d879b' });
@@ -293,7 +298,7 @@
             const name = resources().find(r => r.id === chosen).nome.trim().toLowerCase();
             const [y, m, d] = date.control.value.split('-').map(Number);
             const weekday = ((new Date(y, m - 1, d).getDay() + 6) % 7) + 1;
-            const clash = data.piano.find(p => p.giorno === weekday && p.struttura.trim().toLowerCase() === name
+            const clash = data.piano.find(p => p.giorno === weekday && runsOn(p, date.control.value) && p.struttura.trim().toLowerCase() === name
               && p.inizio < to.control.value && p.fine > from.control.value);
             if (clash && !window.confirm(s.plan.replace('{x}', `${clash.squadra} ${clash.inizio}–${clash.fine}`))) return false;
           }
@@ -324,6 +329,6 @@
     return { load, redraw: () => { close(); draw(); }, clear() { request++; close(); data = null; failed = false; container.replaceChildren(); } };
   }
 
-  root.AthledoCalendario = { mount, lanes };
+  root.AthledoCalendario = { mount, lanes, runsOn };
   if (typeof module !== 'undefined') module.exports = root.AthledoCalendario;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -35,7 +35,7 @@ function openPlan(client) {
     click() { return this.handlers.click?.(); }
   }
   const form = new Element();
-  form.elements = Object.fromEntries(['giorno', 'inizio', 'fine', 'squadra', 'struttura'].map(name => [name, new Element()]));
+  form.elements = Object.fromEntries(['giorno', 'inizio', 'fine', 'squadra', 'struttura', 'data_inizio', 'data_fine'].map(name => [name, new Element()]));
   form.elements.giorno.value = '1';
   form.reset = () => { for (const input of Object.values(form.elements)) input.value = ''; form.elements.giorno.value = '1'; };
   const list = new Element(), empty = new Element(), status = new Element(), submit = new Element(), cancel = new Element();
@@ -85,6 +85,24 @@ test('weekly plan saves and edits association-scoped entries', async () => {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls[5].args.p_azione, 'elimina');
   assert.equal(ui.list.children.length, 0);
+});
+
+test('a training period is validated, sent and shown in the list', async () => {
+  const period = { data_inizio: '2027-01-04', data_fine: '2027-02-28' };
+  assert.equal(validate({ ...valid, data_inizio: '2027-02-28', data_fine: '2027-01-04' }), null);
+  let entries = [];
+  const ui = openPlan({
+    async rpc(_name, args) {
+      if (args.p_azione === 'salva') entries = [{ id: 1, ...args.p_dati }];
+      return { data: args.p_azione === 'elenco' ? entries : { ok: true }, error: null };
+    }
+  });
+  await ui.plan.load();
+  for (const [key, value] of Object.entries({ ...valid, ...period })) ui.form.elements[key].value = value;
+  ui.form.handlers.submit({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(ui.list.children[0].children[0].textContent, /04\.01\.2027 – 28\.02\.2027/);
+  assert.equal(ui.status.textContent, '');
 });
 
 test('a failed load reports an error instead of showing an empty plan', async () => {
