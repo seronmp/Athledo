@@ -1,5 +1,5 @@
 (function (root) {
-  function show({ container, message, title, send }) {
+  function show({ container, message, title, send, portal }) {
     let box = document.getElementById('whatsapp-output');
     if (!box) {
       box = document.createElement('div');
@@ -25,7 +25,33 @@
     const update = () => { link.href = 'https://wa.me/?text=' + encodeURIComponent(input.value); };
     input.addEventListener('input', update);
     update();
-    box.replaceChildren(label, input, link);
+    const extra = [];
+    if (portal) {
+      // Beim Senden auch im Familienportal speichern (abwählbar); denselben Text nur einmal.
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = true;
+      const option = document.createElement('label');
+      option.className = 'flex items-center gap-2 text-sm mb-3';
+      option.append(check, portal.label);
+      const status = document.createElement('p');
+      status.className = 'text-sm mt-2';
+      status.setAttribute('role', 'status');
+      let saved = null;
+      link.addEventListener('click', async () => {
+        const text = input.value;
+        if (!check.checked || text === saved) return;
+        saved = text;
+        status.textContent = '…';
+        const result = await portal.save(text);
+        if (!result.ok) saved = null;
+        status.textContent = result.message;
+      });
+      extra.push(status);
+      box.replaceChildren(label, input, option, link, ...extra);
+    } else {
+      box.replaceChildren(label, input, link);
+    }
   }
 
   const DAYS = {
@@ -77,6 +103,31 @@
     return blocks.length ? `${title}\n\n${blocks.join('\n\n')}\n\n${reminder} 💪` : `${title}\n\n${empty}`;
   }
 
+  // Veröffentlicht den Text als Mitteilung bei jeder genannten Mannschaft, die der Benutzer verwaltet.
+  async function publishPlan({ client, code, names, title, text }) {
+    const call = async (action, values) => {
+      const { data, error } = await client.rpc('sport_gestione', { p_codice: code, p_azione: action, p_dati: values });
+      if (error) throw error;
+      return data;
+    };
+    const norm = value => String(value).trim().toLowerCase();
+    const done = [], missing = [];
+    try {
+      const { squadre } = await call('elenco', {});
+      for (const name of names) {
+        const squad = squadre.find(s => s.gestita && norm(s.nome) === norm(name));
+        if (!squad) { missing.push(name); continue; }
+        await call('notizia', { squadra_id: String(squad.id), tipo: 'message', titolo: title.slice(0, 200),
+          descrizione: text.slice(0, 4000), inizio: '', luogo: '' });
+        done.push(name);
+      }
+      return { done, missing, failed: false };
+    } catch (error) {
+      console.error('Speichern im Familienportal fehlgeschlagen:', error);
+      return { done, missing, failed: true };
+    }
+  }
+
   function fillTeams(entries) {
     const select = document.getElementById('wa-team');
     if (!select) return;
@@ -93,5 +144,5 @@
     fillTeams([]);
   }
 
-  root.AthledoWhatsAppPreview = { show, clear, planMessage, fillTeams };
+  root.AthledoWhatsAppPreview = { show, clear, planMessage, fillTeams, publishPlan };
 })(window);
