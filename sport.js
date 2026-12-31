@@ -1,7 +1,9 @@
 // Scheda allenatori e sezioni. Usa solo la funzione sport_gestione: i permessi sono verificati dal server.
 (function (root) {
   const T = {
-    it: { trainings: 'Allenamenti', matches: 'Partite', stats: 'Statistiche', news: 'Notizie', org: 'Organizzazione',
+    it: { overview: 'Panoramica', players: 'Giocatori', weekly: 'Allenamenti programmati', bus: 'Pulmino (prossimi 60 giorni)',
+      upcoming: 'Prossimi appuntamenti', latest: 'Ultime notizie', unavailable: 'Non disponibile.', certUntil: 'certificato fino al', noCert: 'manca il certificato',
+      unpaid: 'ordine non pagato', since: 'dal', until: 'fino al', busHint: 'Vengono mostrate le prenotazioni con il nome della squadra in "Viaggio / destinazione".', trainings: 'Allenamenti', matches: 'Partite', stats: 'Statistiche', news: 'Notizie', org: 'Organizzazione',
       team: 'Squadra', date: 'Data', minutes: 'Minuti', note: 'Note', presente: 'Presente', assente: 'Assente',
       giustificato: 'Giustificato', save: 'Salva', newTraining: 'Nuovo allenamento', edit: 'Modifica', remove: 'Elimina',
       confirm: 'Eliminare davvero?', result: 'Risultato', callUps: 'Convocati', athlete: 'Atleta', present: 'Presenze',
@@ -21,7 +23,9 @@
       confirmAthlete: 'Eliminare atleta, dati, presenze e certificati?',
       hasPayments: 'Non eliminabile: ci sono pagamenti registrati o in corso.',
       emailHint: 'facoltativa, per dare l’accesso', records: 'Dati compilati dai genitori', show: 'Mostra' },
-    de: { trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
+    de: { overview: 'Übersicht', players: 'Spieler', weekly: 'Trainings laut Wochenplan', bus: 'Kleinbus (nächste 60 Tage)',
+      upcoming: 'Nächste Termine', latest: 'Letzte Mitteilungen', unavailable: 'Nicht verfügbar.', certUntil: 'Attest bis', noCert: 'Attest fehlt',
+      unpaid: 'Bestellung offen', since: 'ab', until: 'bis', busHint: 'Angezeigt werden Reservierungen mit dem Mannschaftsnamen unter „Fahrt / Ziel“.', trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
       team: 'Mannschaft', date: 'Datum', minutes: 'Minuten', note: 'Notizen', presente: 'Anwesend', assente: 'Abwesend',
       giustificato: 'Entschuldigt', save: 'Speichern', newTraining: 'Neues Training', edit: 'Bearbeiten', remove: 'Löschen',
       confirm: 'Wirklich löschen?', result: 'Ergebnis', callUps: 'Aufgebot', athlete: 'Athlet', present: 'Anwesend',
@@ -55,8 +59,36 @@
     return { allenamenti: trainings.length, partite: matches.length, atleti: athletes };
   }
 
+  // Alles zu einer Mannschaft auf einen Blick. Heute als JJJJ-MM-TT.
+  function teamOverview({ data, roster, plan, calendar }, teamId, today) {
+    const norm = value => String(value || '').toLowerCase();
+    const squad = data.squadre.find(s => s.id === teamId);
+    const players = roster
+      ? roster.filter(a => a.squadra_id === teamId || (a.squadre_extra || []).includes(teamId))
+      : data.atleti.filter(a => a.squadra_id === teamId);
+    const trainings = plan && plan
+      .filter(p => norm(p.squadra).trim() === norm(squad.nome).trim() && (!p.data_fine || p.data_fine >= today))
+      .sort((a, b) => a.giorno - b.giorno || a.inizio.localeCompare(b.inizio));
+    // Eine Reservierung gehört zum längsten Mannschaftsnamen, der als Wort im Titel steht ("U10 Gelb I" vor "U10").
+    const names = [...data.squadre].sort((a, b) => b.nome.length - a.nome.length);
+    const word = (title, name) => new RegExp('(^|[^\\p{L}\\p{N}])' + norm(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'u').test(norm(title));
+    const bus = calendar && calendar.prenotazioni
+      .filter(p => p.mezzo_id && p.data >= today && (names.find(s => word(p.titolo, s.nome)) || {}).id === teamId)
+      .sort((a, b) => (a.data + a.inizio).localeCompare(b.data + b.inizio))
+      .map(p => ({ ...p, mezzo: (calendar.mezzi.find(m => m.id === p.mezzo_id) || {}).nome || '' }));
+    const contents = data.contenuti.filter(c => c.squadra_id === teamId);
+    return {
+      players,
+      coaches: (data.allenatori || []).filter(c => c.squadre.includes(teamId)),
+      trainings,
+      bus,
+      upcoming: contents.filter(c => c.inizio && c.inizio.slice(0, 10) >= today).sort((a, b) => a.inizio.localeCompare(b.inizio)),
+      news: contents.filter(c => c.tipo === 'message').slice(0, 3)
+    };
+  }
+
   function mount({ doc, client, code, box, message }) {
-    let data = null, roster = null, lang = 'de', tab = 'trainings', teamId = null, editing = null, matchId = null, standings = [];
+    let data = null, roster = null, lang = 'de', tab = 'overview', teamId = null, editing = null, matchId = null, standings = [], plan = null, calendar = null;
     const t = key => T[lang][key] || key;
 
     function el(tag, props, ...children) {
@@ -101,6 +133,19 @@
       data = await call('elenco');
       // Ohne classifiche.sql bleiben die übrigen Bereiche nutzbar.
       try { standings = (await client.rpc('classifiche', { p_codice: code })).data || []; } catch (error) { standings = []; }
+      // Wochenplan und Kleinbus sind nur für Verwaltung und Sektionsleiter freigegeben.
+      const today = new Date();
+      const day = offset => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset).toLocaleDateString('sv');
+      const optional = async (name, values) => {
+        try {
+          const result = await client.rpc(name, { p_codice: code, p_azione: 'elenco', p_dati: values });
+          return result.error ? null : result.data;
+        } catch (error) { return null; }
+      };
+      const planned = await optional('piano_settimanale', {});
+      plan = Array.isArray(planned) ? planned : null;
+      const booked = await optional('calendario', { da: day(0), a: day(60) });
+      calendar = booked && booked.prenotazioni ? booked : null;
       roster = null;
       if (data.ruolo === 'admin') {
         // Fehlt das SQL-Update, bleiben die übrigen Bereiche nutzbar.
@@ -329,13 +374,42 @@
       });
     }
 
+    function overview() {
+      const view = teamOverview({ data, roster, plan, calendar }, teamId, new Date().toLocaleDateString('sv'));
+      const locale = lang === 'it' ? 'it-IT' : 'de-DE';
+      const days = lang === 'it' ? ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'] : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+      const date = value => value.slice(0, 10).split('-').reverse().join('.');
+      const rows = (title, list, line) => card(title, ...(list === null ? [text('p', t('unavailable'), 'text-sm text-slate-600')]
+        : list.length ? list.map(item => text('p', line(item), 'text-sm border-t pt-2'))
+          : [text('p', t('none'), 'text-sm text-slate-600')]));
+      const player = a => {
+        const notes = [];
+        // Atteste und Bestellung kennt nur die Vereinsverwaltung.
+        if (a.certificati) notes.push(a.certificati.length ? `${t('certUntil')} ${date(a.certificati.map(c => c.scadenza).sort().pop())}` : t('noCert'));
+        if (a.ordine_pagato === false && (a.taglia || a.taglia_pantaloni)) notes.push(t('unpaid'));
+        return [a.nome, ...notes].join(' · ');
+      };
+      const when = c => new Date(c.inizio).toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const bus = rows(t('bus'), view.bus, b => `${date(b.data)} ${b.inizio.slice(0, 5)}–${b.fine.slice(0, 5)} · ${b.mezzo} · ${b.titolo}${b.autista ? ' · ' + b.autista : ''}`);
+      if (view.bus) bus.appendChild(text('p', t('busHint'), 'text-xs text-slate-600'));
+      return [
+        rows(`${t('players')} (${view.players.length})`, view.players, player),
+        rows(t('weekly'), view.trainings, p => `${days[p.giorno - 1]} ${p.inizio}–${p.fine} · ${p.struttura}`
+          + (p.data_inizio ? ` · ${t('since')} ${date(p.data_inizio)}` : '') + (p.data_fine ? ` ${t('until')} ${date(p.data_fine)}` : '')),
+        bus,
+        rows(t('upcoming'), view.upcoming, c => `${when(c)} · ${c.titolo}${c.luogo ? ' · ' + c.luogo : ''}`),
+        rows(t('latest'), view.news, c => c.titolo),
+        rows(t('coaches'), view.coaches, c => c.nome)
+      ];
+    }
+
     function draw() {
       box.replaceChildren();
       if (!data) return;
       if (!data.squadre.some(s => s.id === teamId)) teamId = data.squadre.length ? data.squadre[0].id : null;
       const manages = data.ruolo !== 'allenatore';
-      const tabs = ['trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])];
-      if (!tabs.includes(tab)) tab = 'trainings';
+      const tabs = ['overview', 'trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])];
+      if (!tabs.includes(tab)) tab = 'overview';
       box.appendChild(el('nav', { className: 'flex flex-wrap gap-2' }, ...tabs.map(name =>
         el('button', { type: 'button', textContent: t(name), onclick: () => { tab = name; message.textContent = ''; draw(); },
           className: 'px-4 py-2 rounded-full text-sm font-semibold border ' + (name === tab ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-800') }))));
@@ -345,14 +419,14 @@
         picker.onchange = () => { teamId = Number(picker.value); editing = null; draw(); };
         box.appendChild(field(t('team'), picker));
       }
-      const views = { trainings, matches, stats: statistics, roster: athleteList, news, org: organisation };
+      const views = { overview, trainings, matches, stats: statistics, roster: athleteList, news, org: organisation };
       for (const node of views[tab]()) box.appendChild(node);
     }
 
-    return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; roster = null; box.replaceChildren(); } };
+    return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; roster = null; plan = null; calendar = null; box.replaceChildren(); } };
   }
 
-  const api = { mount, stats, T };
+  const api = { mount, stats, teamOverview, T };
   if (typeof module !== 'undefined') module.exports = api;
   root.AthledoSport = api;
 })(typeof window !== 'undefined' ? window : globalThis);
