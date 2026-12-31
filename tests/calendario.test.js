@@ -14,3 +14,16 @@ test('weekly trainings only appear inside their period, both days included', () 
   assert.deepEqual(['2027-01-03', '2027-01-04', '2027-02-28', '2027-03-01'].map(d => runsOn(entry, d)), [false, true, true, false]);
   assert.equal(runsOn({}, '2027-03-01'), true);
 });
+
+test('Wochenansicht zeigt nur die belegten Stunden mit etwas Rand', () => {
+  const { hourRange } = require('../calendario.js');
+  assert.deepEqual(hourRange([]), [7, 22]);
+  assert.deepEqual(hourRange([{ inizio: '16:00', fine: '17:30' }, { inizio: '19:30', fine: '21:15' }]), [15, 23]);
+});
+
+test('Mannschaftsfarbe bleibt gleich und unterscheidet die Teams im Plan', () => {
+  const { teamColor } = require('../calendario.js');
+  const plan = [{ squadra: 'U9' }, { squadra: 'U10' }, { squadra: 'C-Jugend' }];
+  assert.equal(teamColor('U9', plan), teamColor(' u9 ', plan));
+  assert.equal(new Set(plan.map(p => teamColor(p.squadra, plan))).size, 3);
+});
