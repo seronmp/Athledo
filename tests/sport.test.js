@@ -19,3 +19,18 @@ test('Italian and German labels are complete and the page is routed', () => {
   assert.deepEqual(Object.keys(T.it).sort(), Object.keys(T.de).sort());
   assert.match(fs.readFileSync('_redirects', 'utf8'), /\/athledo\/sport\.js \/sport\.js/);
 });
+
+test('die Mannschaftsübersicht sammelt Spieler, Trainings und Kleinbus der richtigen Mannschaft', () => {
+  const { teamOverview } = require('../sport.js');
+  const data = { squadre: [{ id: 1, nome: 'U10' }, { id: 2, nome: 'U10 Gelb I' }], atleti: [], allenatori: [{ nome: 'T', squadre: [1] }], contenuti: [] };
+  const booking = (titolo, date = '2027-02-05') => ({ mezzo_id: 9, titolo, data: date, inizio: '14:00', fine: '18:00' });
+  const view = teamOverview({ data,
+    roster: [{ nome: 'A', squadra_id: 1 }, { nome: 'B', squadra_id: 2, squadre_extra: [1] }, { nome: 'C', squadra_id: 2 }],
+    plan: [{ squadra: 'u10', giorno: 1, inizio: '18:00' }, { squadra: 'U10 Gelb I', giorno: 2, inizio: '18:00' },
+      { squadra: 'U10', giorno: 3, inizio: '18:00', data_fine: '2026-01-01' }],
+    calendar: { mezzi: [{ id: 9, nome: 'Bus 1' }], prenotazioni: [booking('U10 Turnier'), booking('U10 Gelb I Spiel'),
+      booking('U100'), booking('U10 alt', '2026-01-01')] } }, 1, '2027-01-01');
+  assert.deepEqual(view.players.map(p => p.nome), ['A', 'B']);
+  assert.equal(view.trainings.length, 1);
+  assert.deepEqual(view.bus.map(b => [b.titolo, b.mezzo]), [['U10 Turnier', 'Bus 1']]);
+});
