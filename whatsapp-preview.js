@@ -33,25 +33,47 @@
     it: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica']
   };
 
-  // Text mit allen Trainings aus dem Wochenplan, die in der gewählten Woche gelten.
-  function planMessage({ entries, team, date, lang, association, empty, reminder }) {
-    const base = date ? new Date(date + 'T12:00:00') : new Date();
-    const monday = new Date(base.getFullYear(), base.getMonth(), base.getDate() - ((base.getDay() + 6) % 7), 12);
-    const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i, 12));
+  // Text mit allen Trainings aus dem Wochenplan. Ohne Enddatum: die Woche des Startdatums.
+  // Mit Enddatum: jeder Termin einmal; gilt er nicht den ganzen Zeitraum, steht das dabei.
+  function planMessage({ entries, team, from, to, lang, association, empty, reminder }) {
+    const parse = value => new Date(value + 'T12:00:00');
+    const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
     const pad = n => String(n).padStart(2, '0');
     const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const short = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`;
+    const weekday = d => (d.getDay() + 6) % 7;
+    const base = from ? parse(from) : add(new Date(), 0);
+    const start = to ? base : add(base, -weekday(base));
+    let end = to ? parse(to) : add(start, 6);
+    if (end < start) end = start;
+    const it = lang === 'it';
     const names = DAYS[lang] || DAYS.de;
-    const blocks = days.map((day, i) => {
-      const today = iso(day);
+
+    const blocks = names.map((name, i) => {
+      const dates = [];
+      for (let d = add(start, (i - weekday(start) + 7) % 7); d <= end; d = add(d, 7)) dates.push(d);
       const rows = entries
-        .filter(e => e.giorno === i + 1 && (!team || e.squadra === team)
-          && (!e.data_inizio || today >= e.data_inizio) && (!e.data_fine || today <= e.data_fine))
-        .sort((a, b) => a.inizio.localeCompare(b.inizio) || a.squadra.localeCompare(b.squadra))
-        .map(e => `• ${e.inizio}–${e.fine} ${team ? '' : e.squadra + ' · '}${e.struttura}`);
-      return rows.length ? `*${names[i]} ${short(day)}*\n${rows.join('\n')}` : '';
+        .filter(e => e.giorno === i + 1 && (!team || e.squadra === team))
+        .map(e => ({ e, runs: dates.filter(d => (!e.data_inizio || iso(d) >= e.data_inizio) && (!e.data_fine || iso(d) <= e.data_fine)) }))
+        .filter(row => row.runs.length)
+        .sort((a, b) => a.e.inizio.localeCompare(b.e.inizio) || a.e.squadra.localeCompare(b.e.squadra) || a.runs[0] - b.runs[0])
+        .map(({ e, runs }) => {
+          const late = runs[0] > dates[0];
+          const early = runs[runs.length - 1] < dates[dates.length - 1];
+          let note = '';
+          if ((late || early) && runs.length === 1) note = `${it ? 'solo il' : 'nur am'} ${short(runs[0])}`;
+          else if (late && early) note = `${short(runs[0])}–${short(runs[runs.length - 1])}`;
+          else if (late) note = `${it ? 'dal' : 'ab'} ${short(runs[0])}`;
+          else if (early) note = `${it ? 'fino al' : 'bis'} ${short(runs[runs.length - 1])}`;
+          return `• ${e.inizio}–${e.fine} ${team ? '' : e.squadra + ' · '}${e.struttura}${note ? ` (${note})` : ''}`;
+        });
+      // Eine einzelne Woche zeigt das Datum am Wochentag, ein längerer Zeitraum nur den Wochentag.
+      const heading = !to && dates.length ? `${name} ${short(dates[0])}` : name;
+      return rows.length ? `*${heading}*\n${rows.join('\n')}` : '';
     }).filter(Boolean);
-    const title = `🏅 *${association}${team ? ' – ' + team : ''}*\n📅 ${lang === 'it' ? 'Allenamenti' : 'Trainings'} ${short(days[0])}–${short(days[6])}${days[6].getFullYear()}`;
+
+    const year = start.getFullYear() === end.getFullYear() ? '' : String(start.getFullYear());
+    const title = `🏅 *${association}${team ? ' – ' + team : ''}*\n📅 ${it ? 'Allenamenti' : 'Trainings'} ${short(start)}${year}–${short(end)}${end.getFullYear()}`;
     return blocks.length ? `${title}\n\n${blocks.join('\n\n')}\n\n${reminder} 💪` : `${title}\n\n${empty}`;
   }
 
@@ -66,7 +88,8 @@
 
   function clear() {
     document.getElementById('whatsapp-output')?.remove();
-    document.getElementById('wa-week').value = '';
+    document.getElementById('wa-from').value = '';
+    document.getElementById('wa-to').value = '';
     fillTeams([]);
   }
 

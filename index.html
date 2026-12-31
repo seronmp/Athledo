@@ -152,7 +152,7 @@
         <!-- Box Generatore WhatsApp -->
         <div id="wa-container" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800 mb-3" data-i18n="whatsapp_title">📱 Trainingsplan für WhatsApp erstellen</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
             <div>
               <label for="wa-team" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="team_label">Mannschaft</label>
               <select id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2">
@@ -160,8 +160,12 @@
               </select>
             </div>
             <div>
-              <label for="wa-week" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_week">Woche (ein beliebiger Tag daraus)</label>
-              <input type="date" id="wa-week" class="w-full rounded-lg border border-slate-300 text-xs p-2">
+              <label for="wa-from" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_from">Von</label>
+              <input type="date" id="wa-from" class="w-full rounded-lg border border-slate-300 text-xs p-2">
+            </div>
+            <div>
+              <label for="wa-to" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_to">Bis (leer = nur eine Woche)</label>
+              <input type="date" id="wa-to" class="w-full rounded-lg border border-slate-300 text-xs p-2">
             </div>
           </div>
           <button onclick="generateWhatsAppPreview()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition" data-i18n="whatsapp_generate">
@@ -376,8 +380,9 @@
         whatsapp_assignment: "Assegnazione campo",
         team_fallback: "Squadra",
         whatsapp_all: "Tutte le squadre",
-        whatsapp_week: "Settimana (un giorno qualsiasi)",
-        whatsapp_none: "Nessun allenamento in questa settimana.",
+        whatsapp_from: "Dal",
+        whatsapp_to: "Al (vuoto = una sola settimana)",
+        whatsapp_none: "Nessun allenamento in questo periodo.",
         facility_fallback: "Campo",
         time_fallback: "Orario",
         training_reminder: "Si prega di rispettare gli orari indicati. Buon allenamento!",
@@ -540,8 +545,9 @@
         whatsapp_assignment: "Platzbelegung",
         team_fallback: "Mannschaft",
         whatsapp_all: "Alle Mannschaften",
-        whatsapp_week: "Woche (ein beliebiger Tag daraus)",
-        whatsapp_none: "In dieser Woche sind keine Trainings geplant.",
+        whatsapp_from: "Von",
+        whatsapp_to: "Bis (leer = nur eine Woche)",
+        whatsapp_none: "In diesem Zeitraum sind keine Trainings geplant.",
         facility_fallback: "Sportplatz",
         time_fallback: "Uhrzeit",
         training_reminder: "Bitte die angegebenen Zeiten einhalten. Viel Erfolg beim Training!",
@@ -972,7 +978,8 @@
       const message = window.AthledoWhatsAppPreview.planMessage({
         entries: window.weeklyPlan?.entries() || [],
         team: document.getElementById('wa-team').value,
-        date: document.getElementById('wa-week').value,
+        from: document.getElementById('wa-from').value,
+        to: document.getElementById('wa-to').value,
         lang: currentLang,
         association,
         empty: translate('whatsapp_none'),

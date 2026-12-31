@@ -34,11 +34,26 @@ test('der WhatsApp-Text listet die Trainings der gewählten Woche', () => {
   const row = (giorno, squadra, data_inizio, data_fine = null) => ({ giorno, inizio: '16:00', fine: '17:30', squadra, struttura: 'Sportplatz', data_inizio, data_fine });
   const entries = [row(2, 'U9', '2027-02-01'), row(1, 'U10', '2027-02-01'), row(1, 'Alt', null, '2027-01-31')];
   const make = (date, team) => context.window.AthledoWhatsAppPreview.planMessage({
-    entries, team, date, lang: 'de', association: 'SPG', empty: 'leer', reminder: 'ok' });
+    entries, team, from: date, lang: 'de', association: 'SPG', empty: 'leer', reminder: 'ok' });
   const all = make('2027-02-03', '');
   assert.ok(all.includes('01.02.–07.02.2027'));
   assert.ok(all.indexOf('*Montag 01.02.*') < all.indexOf('*Dienstag 02.02.*'));
   assert.ok(all.includes('• 16:00–17:30 U10 · Sportplatz') && !all.includes('Alt'));
   assert.ok(!make('2027-02-03', 'U9').includes('U10'));
   assert.ok(make('2027-01-20', 'U9').endsWith('leer'));
+});
+
+test('über mehrere Monate steht jeder Termin einmal, Ausnahmen sind gekennzeichnet', () => {
+  const context = { window: {} };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('whatsapp-preview.js', 'utf8'), context);
+  const row = (inizio, data_inizio, data_fine = null) => ({ giorno: 1, inizio, fine: '18:00', squadra: 'U10', struttura: 'Platz', data_inizio, data_fine });
+  const text = context.window.AthledoWhatsAppPreview.planMessage({
+    entries: [row('16:00', '2027-02-01', '2027-02-07'), row('16:30', '2027-02-08', '2027-02-08'), row('16:00', '2027-02-15')],
+    team: 'U10', from: '2027-02-01', to: '2027-03-31', lang: 'de', association: 'SPG', empty: 'leer', reminder: 'ok' });
+  assert.ok(text.includes('01.02.–31.03.2027'));
+  assert.equal(text.match(/\*Montag\*/g).length, 1);
+  assert.ok(text.includes('16:00–18:00 Platz (nur am 01.02.)'));
+  assert.ok(text.includes('16:30–18:00 Platz (nur am 08.02.)'));
+  assert.ok(text.includes('16:00–18:00 Platz (ab 15.02.)'));
 });
