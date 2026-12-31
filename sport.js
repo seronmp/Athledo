@@ -380,7 +380,11 @@
       const days = lang === 'it' ? ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'] : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
       const date = value => value.slice(0, 10).split('-').reverse().join('.');
       const rows = (title, list, line) => card(title, ...(list === null ? [text('p', t('unavailable'), 'text-sm text-slate-600')]
-        : list.length ? list.map(item => text('p', line(item), 'text-sm border-t pt-2'))
+        : list.length ? list.map(item => {
+          const node = text('p', line(item), 'text-sm border-t pt-2');
+          node.dataset.entry = '1';
+          return node;
+        })
           : [text('p', t('none'), 'text-sm text-slate-600')]));
       const player = a => {
         const notes = [];
@@ -390,13 +394,21 @@
         return [a.nome, ...notes].join(' · ');
       };
       const when = c => new Date(c.inizio).toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      // Gleiche Mannschaftsfarbe und Blockform wie im Kalender.
+      const color = root.AthledoCalendario?.teamColor(team().nome, plan || []);
+      const tint = node => {
+        if (color) for (const child of Array.from(node.children).slice(1)) {
+          if (child.dataset?.entry) child.style.cssText = `border-left:4px solid ${color};border-radius:8px;padding:8px 10px;color:#fff;background:color-mix(in srgb,${color} 30%,#21172f)`;
+        }
+        return node;
+      };
       const bus = rows(t('bus'), view.bus, b => `${date(b.data)} ${b.inizio.slice(0, 5)}–${b.fine.slice(0, 5)} · ${b.mezzo} · ${b.titolo}${b.autista ? ' · ' + b.autista : ''}`);
       if (view.bus) bus.appendChild(text('p', t('busHint'), 'text-xs text-slate-600'));
       return [
         rows(`${t('players')} (${view.players.length})`, view.players, player),
-        rows(t('weekly'), view.trainings, p => `${days[p.giorno - 1]} ${p.inizio}–${p.fine} · ${p.struttura}`
-          + (p.data_inizio ? ` · ${t('since')} ${date(p.data_inizio)}` : '') + (p.data_fine ? ` ${t('until')} ${date(p.data_fine)}` : '')),
-        bus,
+        tint(rows(t('weekly'), view.trainings, p => `${days[p.giorno - 1]} ${p.inizio}–${p.fine} · ${p.struttura}`
+          + (p.data_inizio ? ` · ${t('since')} ${date(p.data_inizio)}` : '') + (p.data_fine ? ` ${t('until')} ${date(p.data_fine)}` : ''))),
+        tint(bus),
         rows(t('upcoming'), view.upcoming, c => `${when(c)} · ${c.titolo}${c.luogo ? ' · ' + c.luogo : ''}`),
         rows(t('latest'), view.news, c => c.titolo),
         rows(t('coaches'), view.coaches, c => c.nome)
