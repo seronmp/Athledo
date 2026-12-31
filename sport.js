@@ -404,6 +404,15 @@
       };
       const bus = rows(t('bus'), view.bus, b => `${date(b.data)} ${b.inizio.slice(0, 5)}–${b.fine.slice(0, 5)} · ${b.mezzo} · ${b.titolo}${b.autista ? ' · ' + b.autista : ''}`);
       if (view.bus) bus.appendChild(text('p', t('busHint'), 'text-xs text-slate-600'));
+      // Jeder Block bekommt eine eigene Farbe, damit man ihn auf einen Blick findet.
+      const accents = ['#3b82f6', '#8b5cf6', '#f97316', '#22c55e', '#ec4899', '#14b8a6'];
+      const paint = (node, i) => {
+        node.style.cssText = `border:1px solid ${accents[i]} !important;border-top:6px solid ${accents[i]} !important;`
+          + `background:color-mix(in srgb,${accents[i]} 16%,#21172f) !important;color:#f4efff`;
+        const title = node.children[0];
+        if (title) title.style.cssText = `color:color-mix(in srgb,${accents[i]} 45%,#fff) !important`;
+        return node;
+      };
       return [
         rows(`${t('players')} (${view.players.length})`, view.players, player),
         tint(rows(t('weekly'), view.trainings, p => `${days[p.giorno - 1]} ${p.inizio}–${p.fine} · ${p.struttura}`
@@ -412,7 +421,7 @@
         rows(t('upcoming'), view.upcoming, c => `${when(c)} · ${c.titolo}${c.luogo ? ' · ' + c.luogo : ''}`),
         rows(t('latest'), view.news, c => c.titolo),
         rows(t('coaches'), view.coaches, c => c.nome)
-      ];
+      ].map(paint);
     }
 
     function draw() {
