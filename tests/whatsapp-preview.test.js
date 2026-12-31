@@ -74,3 +74,14 @@ test('der Plan wird als Mitteilung nur bei verwalteten, passenden Mannschaften g
   assert.deepEqual([...result.missing], ['U9', 'U12']);
   assert.equal(result.failed, false);
 });
+
+test('Übersicht je Mannschaft fasst die Tage pro Team zusammen', () => {
+  const context = { window: {} };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('whatsapp-preview.js', 'utf8'), context);
+  const row = (giorno, squadra) => ({ giorno, inizio: '17:00', fine: '18:00', squadra, struttura: 'Platz' });
+  const text = context.window.AthledoWhatsAppPreview.planMessage({
+    entries: [row(1, 'U10'), row(2, 'U9'), row(4, 'U10')], team: '', from: '2027-02-01', lang: 'de',
+    association: 'SPG', empty: 'leer', reminder: 'ok', byTeam: true });
+  assert.ok(text.includes('*U9*\n• Dienstag 02.02. 17:00–18:00 Platz\n\n*U10*\n• Montag 01.02. 17:00–18:00 Platz\n• Donnerstag 04.02. 17:00–18:00 Platz'));
+});

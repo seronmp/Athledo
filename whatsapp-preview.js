@@ -61,7 +61,7 @@
 
   // Text mit allen Trainings aus dem Wochenplan. Ohne Enddatum: die Woche des Startdatums.
   // Mit Enddatum: jeder Termin einmal; gilt er nicht den ganzen Zeitraum, steht das dabei.
-  function planMessage({ entries, team, from, to, lang, association, empty, reminder }) {
+  function planMessage({ entries, team, from, to, lang, association, empty, reminder, byTeam }) {
     const parse = value => new Date(value + 'T12:00:00');
     const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
     const pad = n => String(n).padStart(2, '0');
@@ -75,7 +75,7 @@
     const it = lang === 'it';
     const names = DAYS[lang] || DAYS.de;
 
-    const blocks = names.map((name, i) => {
+    const days = names.map((name, i) => {
       const dates = [];
       for (let d = add(start, (i - weekday(start) + 7) % 7); d <= end; d = add(d, 7)) dates.push(d);
       const rows = entries
@@ -91,12 +91,21 @@
           else if (late && early) note = `${short(runs[0])}–${short(runs[runs.length - 1])}`;
           else if (late) note = `${it ? 'dal' : 'ab'} ${short(runs[0])}`;
           else if (early) note = `${it ? 'fino al' : 'bis'} ${short(runs[runs.length - 1])}`;
-          return `• ${e.inizio}–${e.fine} ${team ? '' : e.squadra + ' · '}${e.struttura}${note ? ` (${note})` : ''}`;
+          return { team: e.squadra, time: `${e.inizio}–${e.fine}`, place: `${e.struttura}${note ? ` (${note})` : ''}` };
         });
       // Eine einzelne Woche zeigt das Datum am Wochentag, ein längerer Zeitraum nur den Wochentag.
       const heading = !to && dates.length ? `${name} ${short(dates[0])}` : name;
-      return rows.length ? `*${heading}*\n${rows.join('\n')}` : '';
-    }).filter(Boolean);
+      return { heading, rows };
+    }).filter(day => day.rows.length);
+
+    // Nach Tagen (Standard) oder als Übersicht je Mannschaft.
+    const blocks = byTeam
+      ? [...new Set(days.flatMap(day => day.rows.map(row => row.team)))]
+        .sort((a, b) => a.localeCompare(b, 'de', { numeric: true }))
+        .map(name => `*${name}*\n` + days.flatMap(day => day.rows.filter(row => row.team === name)
+          .map(row => `• ${day.heading} ${row.time} ${row.place}`)).join('\n'))
+      : days.map(day => `*${day.heading}*\n` + day.rows
+        .map(row => `• ${row.time} ${team ? '' : row.team + ' · '}${row.place}`).join('\n'));
 
     const year = start.getFullYear() === end.getFullYear() ? '' : String(start.getFullYear());
     const title = `🏅 *${association}${team ? ' – ' + team : ''}*\n📅 ${it ? 'Allenamenti' : 'Trainings'} ${short(start)}${year}–${short(end)}${end.getFullYear()}`;
@@ -104,7 +113,7 @@
   }
 
   // Veröffentlicht den Text als Mitteilung bei jeder genannten Mannschaft, die der Benutzer verwaltet.
-  async function publishPlan({ client, code, names, title, text }) {
+  async function publishPlan({ client, code, names, title, text, textFor }) {
     const call = async (action, values) => {
       const { data, error } = await client.rpc('sport_gestione', { p_codice: code, p_azione: action, p_dati: values });
       if (error) throw error;
@@ -118,7 +127,7 @@
         const squad = squadre.find(s => s.gestita && norm(s.nome) === norm(name));
         if (!squad) { missing.push(name); continue; }
         await call('notizia', { squadra_id: String(squad.id), tipo: 'message', titolo: title.slice(0, 200),
-          descrizione: text.slice(0, 4000), inizio: '', luogo: '' });
+          descrizione: (textFor ? textFor(name) : text).slice(0, 4000), inizio: '', luogo: '' });
         done.push(name);
       }
       return { done, missing, failed: false };
