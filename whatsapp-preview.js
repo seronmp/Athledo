@@ -28,12 +28,47 @@
     box.replaceChildren(label, input, link);
   }
 
-  function clear() {
-    document.getElementById('whatsapp-output')?.remove();
-    document.getElementById('wa-team').value = '';
-    document.getElementById('wa-time').value = '';
-    document.getElementById('wa-facility').selectedIndex = 0;
+  const DAYS = {
+    de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    it: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica']
+  };
+
+  // Text mit allen Trainings aus dem Wochenplan, die in der gewählten Woche gelten.
+  function planMessage({ entries, team, date, lang, association, empty, reminder }) {
+    const base = date ? new Date(date + 'T12:00:00') : new Date();
+    const monday = new Date(base.getFullYear(), base.getMonth(), base.getDate() - ((base.getDay() + 6) % 7), 12);
+    const days = Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i, 12));
+    const pad = n => String(n).padStart(2, '0');
+    const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const short = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`;
+    const names = DAYS[lang] || DAYS.de;
+    const blocks = days.map((day, i) => {
+      const today = iso(day);
+      const rows = entries
+        .filter(e => e.giorno === i + 1 && (!team || e.squadra === team)
+          && (!e.data_inizio || today >= e.data_inizio) && (!e.data_fine || today <= e.data_fine))
+        .sort((a, b) => a.inizio.localeCompare(b.inizio) || a.squadra.localeCompare(b.squadra))
+        .map(e => `• ${e.inizio}–${e.fine} ${team ? '' : e.squadra + ' · '}${e.struttura}`);
+      return rows.length ? `*${names[i]} ${short(day)}*\n${rows.join('\n')}` : '';
+    }).filter(Boolean);
+    const title = `🏅 *${association}${team ? ' – ' + team : ''}*\n📅 ${lang === 'it' ? 'Allenamenti' : 'Trainings'} ${short(days[0])}–${short(days[6])}${days[6].getFullYear()}`;
+    return blocks.length ? `${title}\n\n${blocks.join('\n\n')}\n\n${reminder} 💪` : `${title}\n\n${empty}`;
   }
 
-  root.AthledoWhatsAppPreview = { show, clear };
+  function fillTeams(entries) {
+    const select = document.getElementById('wa-team');
+    if (!select) return;
+    const chosen = select.value;
+    const names = [...new Set(entries.map(e => e.squadra))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+    select.replaceChildren(select.options[0], ...names.map(name => new Option(name, name)));
+    select.value = names.includes(chosen) ? chosen : '';
+  }
+
+  function clear() {
+    document.getElementById('whatsapp-output')?.remove();
+    document.getElementById('wa-week').value = '';
+    fillTeams([]);
+  }
+
+  root.AthledoWhatsAppPreview = { show, clear, planMessage, fillTeams };
 })(window);

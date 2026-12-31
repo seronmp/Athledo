@@ -47,7 +47,7 @@
     return result;
   }
 
-  function mount(container, { client, code, getLang, getRole }) {
+  function mount(container, { client, code, getLang, getRole, onEntries }) {
     container.innerHTML = `
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <h3 data-plan-text="title" class="text-base font-bold"></h3>
@@ -111,6 +111,7 @@
     }
 
     function render() {
+      onEntries?.(entries);
       list.replaceChildren();
       empty.classList.toggle('hidden', !loaded || entries.length !== 0);
       for (const entry of entries) {
@@ -246,6 +247,7 @@
     return {
       load,
       redraw,
+      entries: () => entries,
       clear() {
         generation++;
         entries = [];
