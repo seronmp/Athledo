@@ -152,22 +152,16 @@
         <!-- Box Generatore WhatsApp -->
         <div id="wa-container" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800 mb-3" data-i18n="whatsapp_title">📱 Trainingsplan für WhatsApp erstellen</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="team_label">Mannschaft</label>
-              <input type="text" id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="z. B. U17" data-i18n-placeholder="team_placeholder">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="facility_label">Sportanlage / Platz</label>
-              <select id="wa-facility" class="w-full rounded-lg border border-slate-300 text-xs p-2">
-                <option data-i18n="main_pitch">Hauptplatz</option>
-                <option data-i18n="artificial_pitch">Kunstrasenplatz</option>
-                <option data-i18n="municipal_gym">Gemeindesporthalle</option>
+              <label for="wa-team" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="team_label">Mannschaft</label>
+              <select id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2">
+                <option value="" data-i18n="whatsapp_all">Alle Mannschaften</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1" data-i18n="schedule_time">Uhrzeit</label>
-              <input type="text" id="wa-time" class="w-full rounded-lg border border-slate-300 text-xs p-2" placeholder="z. B. Dienstag 18:00–19:30" data-i18n-placeholder="time_placeholder">
+              <label for="wa-week" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_week">Woche (ein beliebiger Tag daraus)</label>
+              <input type="date" id="wa-week" class="w-full rounded-lg border border-slate-300 text-xs p-2">
             </div>
           </div>
           <button onclick="generateWhatsAppPreview()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition" data-i18n="whatsapp_generate">
@@ -381,6 +375,9 @@
         whatsapp_generate: "Genera anteprima WhatsApp 🚀",
         whatsapp_assignment: "Assegnazione campo",
         team_fallback: "Squadra",
+        whatsapp_all: "Tutte le squadre",
+        whatsapp_week: "Settimana (un giorno qualsiasi)",
+        whatsapp_none: "Nessun allenamento in questa settimana.",
         facility_fallback: "Campo",
         time_fallback: "Orario",
         training_reminder: "Si prega di rispettare gli orari indicati. Buon allenamento!",
@@ -542,6 +539,9 @@
         whatsapp_generate: "WhatsApp-Vorschau erstellen 🚀",
         whatsapp_assignment: "Platzbelegung",
         team_fallback: "Mannschaft",
+        whatsapp_all: "Alle Mannschaften",
+        whatsapp_week: "Woche (ein beliebiger Tag daraus)",
+        whatsapp_none: "In dieser Woche sind keine Trainings geplant.",
         facility_fallback: "Sportplatz",
         time_fallback: "Uhrzeit",
         training_reminder: "Bitte die angegebenen Zeiten einhalten. Viel Erfolg beim Training!",
@@ -704,6 +704,7 @@
         document.getElementById('parent-link').href = submission.href;
         if (!window.weeklyPlan && window.AthledoPiano) {
           window.weeklyPlan = window.AthledoPiano.mount(document.getElementById('weekly-plan'), {
+            onEntries: entries => window.AthledoWhatsAppPreview?.fillTeams(entries),
             client: supabaseClient, code: selectedCode, getLang: () => currentLang, getRole: () => window.athledoRolle
           });
         } else if (!window.AthledoPiano) {
@@ -966,16 +967,17 @@
     };
 
     function generateWhatsAppPreview() {
-      const team = document.getElementById('wa-team').value || translate('team_fallback');
-      const facility = document.getElementById('wa-facility').value || translate('facility_fallback');
-      const time = document.getElementById('wa-time').value || translate('time_fallback');
-
-      const association = new URL(location.href).searchParams.get('associazione') || 'Athledo';
-      const message = `🏅 *${association} - ${translate('whatsapp_assignment')}* 🏅\n\n` +
-                      `👤 *${translate('team_label')}:* ${team}\n` +
-                      `🏟️ *${translate('facility_label')}:* ${facility}\n` +
-                      `🕒 *${translate('schedule_time')}:* ${time}\n\n` +
-                      `${translate('training_reminder')} 💪`;
+      const code = new URL(location.href).searchParams.get('associazione') || 'Athledo';
+      const association = code.split('-').map((part, i) => i ? part.charAt(0).toUpperCase() + part.slice(1) : part.toUpperCase()).join(' ');
+      const message = window.AthledoWhatsAppPreview.planMessage({
+        entries: window.weeklyPlan?.entries() || [],
+        team: document.getElementById('wa-team').value,
+        date: document.getElementById('wa-week').value,
+        lang: currentLang,
+        association,
+        empty: translate('whatsapp_none'),
+        reminder: translate('training_reminder')
+      });
 
       window.AthledoWhatsAppPreview.show({
         container: document.getElementById('wa-container'),

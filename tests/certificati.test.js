@@ -261,11 +261,16 @@ test('dashboard has no association picker and requires an association-specific l
 test('WhatsApp schedule preview follows the German interface language', () => {
   const dashboard = openDashboard('', {});
   let preview;
-  dashboard.context.AthledoWhatsAppPreview = { show(data) { preview = data.message; } };
+  const real = { window: {} };
+  vm.createContext(real);
+  vm.runInContext(fs.readFileSync('whatsapp-preview.js', 'utf8'), real);
+  dashboard.context.AthledoWhatsAppPreview = { planMessage: real.window.AthledoWhatsAppPreview.planMessage, show(data) { preview = data.message; } };
+  dashboard.context.weeklyPlan = { entries: () => [{ giorno: 1, inizio: '17:00', fine: '18:00', squadra: 'U10', struttura: 'Halle' }] };
   dashboard.context.generateWhatsAppPreview();
-  assert.match(preview, /Platzbelegung/);
+  assert.match(preview, /Montag/);
+  assert.match(preview, /17:00–18:00 U10 · Halle/);
   assert.match(preview, /Bitte die angegebenen Zeiten einhalten/);
-  assert.doesNotMatch(preview, /Assegnazione Campo|Si prega di rispettare/);
+  assert.doesNotMatch(preview, /Lunedì|Si prega di rispettare/);
 });
 
 test('dashboard authorizes the selected association and embeds its archive', async () => {

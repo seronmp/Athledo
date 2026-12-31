@@ -26,3 +26,19 @@ test('edited WhatsApp text is encoded into the destination without HTML interpol
   assert.equal(link.href, 'https://wa.me/?text=' + encodeURIComponent(input.value));
   assert.equal(link.rel, 'noopener noreferrer');
 });
+
+test('der WhatsApp-Text listet die Trainings der gewählten Woche', () => {
+  const context = { window: {} };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('whatsapp-preview.js', 'utf8'), context);
+  const row = (giorno, squadra, data_inizio, data_fine = null) => ({ giorno, inizio: '16:00', fine: '17:30', squadra, struttura: 'Sportplatz', data_inizio, data_fine });
+  const entries = [row(2, 'U9', '2027-02-01'), row(1, 'U10', '2027-02-01'), row(1, 'Alt', null, '2027-01-31')];
+  const make = (date, team) => context.window.AthledoWhatsAppPreview.planMessage({
+    entries, team, date, lang: 'de', association: 'SPG', empty: 'leer', reminder: 'ok' });
+  const all = make('2027-02-03', '');
+  assert.ok(all.includes('01.02.–07.02.2027'));
+  assert.ok(all.indexOf('*Montag 01.02.*') < all.indexOf('*Dienstag 02.02.*'));
+  assert.ok(all.includes('• 16:00–17:30 U10 · Sportplatz') && !all.includes('Alt'));
+  assert.ok(!make('2027-02-03', 'U9').includes('U10'));
+  assert.ok(make('2027-01-20', 'U9').endsWith('leer'));
+});
