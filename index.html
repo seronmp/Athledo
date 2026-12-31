@@ -152,7 +152,7 @@
         <!-- Box Generatore WhatsApp -->
         <div id="wa-container" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-800 mb-3" data-i18n="whatsapp_title">📱 Trainingsplan für WhatsApp erstellen</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
             <div>
               <label for="wa-team" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="team_label">Mannschaft</label>
               <select id="wa-team" class="w-full rounded-lg border border-slate-300 text-xs p-2">
@@ -166,6 +166,13 @@
             <div>
               <label for="wa-to" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_to">Bis (leer = nur eine Woche)</label>
               <input type="date" id="wa-to" class="w-full rounded-lg border border-slate-300 text-xs p-2">
+            </div>
+            <div>
+              <label for="wa-group" class="block text-xs font-medium text-slate-600 mb-1" data-i18n="whatsapp_group">Gliederung</label>
+              <select id="wa-group" class="w-full rounded-lg border border-slate-300 text-xs p-2">
+                <option value="day" data-i18n="whatsapp_by_day">Nach Tagen</option>
+                <option value="team" data-i18n="whatsapp_by_team">Nach Mannschaften</option>
+              </select>
             </div>
           </div>
           <button onclick="generateWhatsAppPreview()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition" data-i18n="whatsapp_generate">
@@ -379,6 +386,9 @@
         whatsapp_generate: "Genera anteprima WhatsApp 🚀",
         whatsapp_assignment: "Assegnazione campo",
         team_fallback: "Squadra",
+        whatsapp_group: "Ordinamento",
+        whatsapp_by_day: "Per giorni",
+        whatsapp_by_team: "Per squadre",
         whatsapp_portal: "Con l’invio salva anche nel portale famiglie",
         whatsapp_saved: "Salvato nel portale famiglie per:",
         whatsapp_missing: "Senza squadra corrispondente:",
@@ -548,6 +558,9 @@
         whatsapp_generate: "WhatsApp-Vorschau erstellen 🚀",
         whatsapp_assignment: "Platzbelegung",
         team_fallback: "Mannschaft",
+        whatsapp_group: "Gliederung",
+        whatsapp_by_day: "Nach Tagen",
+        whatsapp_by_team: "Nach Mannschaften",
         whatsapp_portal: "Beim Senden auch im Familienportal speichern",
         whatsapp_saved: "Im Familienportal gespeichert für:",
         whatsapp_missing: "Keine passende Mannschaft:",
@@ -983,7 +996,7 @@
     function generateWhatsAppPreview() {
       const code = new URL(location.href).searchParams.get('associazione') || 'Athledo';
       const association = code.split('-').map((part, i) => i ? part.charAt(0).toUpperCase() + part.slice(1) : part.toUpperCase()).join(' ');
-      const message = window.AthledoWhatsAppPreview.planMessage({
+      const options = {
         entries: window.weeklyPlan?.entries() || [],
         team: document.getElementById('wa-team').value,
         from: document.getElementById('wa-from').value,
@@ -991,8 +1004,10 @@
         lang: currentLang,
         association,
         empty: translate('whatsapp_none'),
-        reminder: translate('training_reminder')
-      });
+        reminder: translate('training_reminder'),
+        byTeam: document.getElementById('wa-group')?.value === 'team'
+      };
+      const message = window.AthledoWhatsAppPreview.planMessage(options);
 
       window.AthledoWhatsAppPreview.show({
         container: document.getElementById('wa-container'),
@@ -1004,7 +1019,11 @@
             const names = team ? [team] : [...new Set((window.weeklyPlan?.entries() || []).map(e => e.squadra))];
             const heading = (message.split('\n')[1] || '').replace('📅 ', '') || 'Trainingsplan';
             const result = await window.AthledoWhatsAppPreview.publishPlan({
-              client: supabaseClient, code, names, title: heading, text });
+              client: supabaseClient, code, names, title: heading, text,
+              // Unveränderter Text an alle: jede Mannschaft bekommt nur ihre eigenen Zeiten.
+              textFor: !team && text === message
+                ? name => window.AthledoWhatsAppPreview.planMessage({ ...options, team: name })
+                : null });
             const parts = [];
             if (result.done.length) parts.push(`${translate('whatsapp_saved')} ${result.done.join(', ')}`);
             if (result.missing.length) parts.push(`${translate('whatsapp_missing')} ${result.missing.join(', ')}`);
