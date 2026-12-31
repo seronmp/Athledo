@@ -57,3 +57,20 @@ test('über mehrere Monate steht jeder Termin einmal, Ausnahmen sind gekennzeich
   assert.ok(text.includes('16:30–18:00 Platz (nur am 08.02.)'));
   assert.ok(text.includes('16:00–18:00 Platz (ab 15.02.)'));
 });
+
+test('der Plan wird als Mitteilung nur bei verwalteten, passenden Mannschaften gespeichert', async () => {
+  const context = { window: {}, console };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('whatsapp-preview.js', 'utf8'), context);
+  const sent = [];
+  const client = { rpc: async (name, args) => {
+    if (args.p_azione === 'elenco') return { data: { squadre: [{ id: 5, nome: 'U10', gestita: true }, { id: 6, nome: 'U9', gestita: false }] } };
+    sent.push(args.p_dati);
+    return { data: { ok: true } };
+  } };
+  const result = await context.window.AthledoWhatsAppPreview.publishPlan({
+    client, code: 'x', names: ['u10', 'U9', 'U12'], title: 'Trainings', text: 'Plan' });
+  assert.deepEqual(sent.map(d => [d.squadra_id, d.tipo, d.titolo, d.descrizione]), [['5', 'message', 'Trainings', 'Plan']]);
+  assert.deepEqual([...result.missing], ['U9', 'U12']);
+  assert.equal(result.failed, false);
+});

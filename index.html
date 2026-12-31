@@ -379,6 +379,10 @@
         whatsapp_generate: "Genera anteprima WhatsApp 🚀",
         whatsapp_assignment: "Assegnazione campo",
         team_fallback: "Squadra",
+        whatsapp_portal: "Con l’invio salva anche nel portale famiglie",
+        whatsapp_saved: "Salvato nel portale famiglie per:",
+        whatsapp_missing: "Senza squadra corrispondente:",
+        whatsapp_failed: "Non salvato nel portale famiglie.",
         whatsapp_all: "Tutte le squadre",
         whatsapp_from: "Dal",
         whatsapp_to: "Al (vuoto = una sola settimana)",
@@ -544,6 +548,10 @@
         whatsapp_generate: "WhatsApp-Vorschau erstellen 🚀",
         whatsapp_assignment: "Platzbelegung",
         team_fallback: "Mannschaft",
+        whatsapp_portal: "Beim Senden auch im Familienportal speichern",
+        whatsapp_saved: "Im Familienportal gespeichert für:",
+        whatsapp_missing: "Keine passende Mannschaft:",
+        whatsapp_failed: "Nicht im Familienportal gespeichert.",
         whatsapp_all: "Alle Mannschaften",
         whatsapp_from: "Von",
         whatsapp_to: "Bis (leer = nur eine Woche)",
@@ -988,7 +996,22 @@
 
       window.AthledoWhatsAppPreview.show({
         container: document.getElementById('wa-container'),
-        message, title: translate('whatsapp_preview'), send: translate('whatsapp_send')
+        message, title: translate('whatsapp_preview'), send: translate('whatsapp_send'),
+        portal: {
+          label: translate('whatsapp_portal'),
+          save: async text => {
+            const team = document.getElementById('wa-team').value;
+            const names = team ? [team] : [...new Set((window.weeklyPlan?.entries() || []).map(e => e.squadra))];
+            const heading = (message.split('\n')[1] || '').replace('📅 ', '') || 'Trainingsplan';
+            const result = await window.AthledoWhatsAppPreview.publishPlan({
+              client: supabaseClient, code, names, title: heading, text });
+            const parts = [];
+            if (result.done.length) parts.push(`${translate('whatsapp_saved')} ${result.done.join(', ')}`);
+            if (result.missing.length) parts.push(`${translate('whatsapp_missing')} ${result.missing.join(', ')}`);
+            if (result.failed || !result.done.length) parts.unshift(translate('whatsapp_failed'));
+            return { ok: !result.failed && result.done.length > 0, message: parts.join(' · ') };
+          }
+        }
       });
     }
 
