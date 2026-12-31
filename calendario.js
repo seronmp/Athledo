@@ -21,17 +21,20 @@
       confirmVehicle: 'Eliminare il pulmino e tutte le sue prenotazioni?', days: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'], locale: 'it-IT' }
   };
   const COLORS = ['#7c3aed', '#0891b2', '#db2777', '#ea580c', '#16a34a', '#2563eb', '#a16207', '#be123c'];
+  const TEAM_COLORS = ['#8b5cf6', '#06b6d4', '#ec4899', '#f97316', '#22c55e', '#3b82f6', '#eab308', '#ef4444', '#14b8a6', '#d946ef', '#84cc16', '#94a3b8'];
+  const HOUR = 64; // Pixel pro Stunde in der Wochenansicht
   const CSS = `.cal *,.cal-back *{box-sizing:border-box}.cal h3{color:#f4efff!important;margin:0;font-size:15px}.cal-back button{font:inherit;cursor:pointer}.cal-modal h4{margin:0}.cal{background:#21172f;color:#f4efff;border:1px solid #514065;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(43,26,74,.08)}
 .cal button{font:inherit;cursor:pointer}.cal-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.cal-bar h3{font-weight:700;margin-right:auto!important}
 .cal-b{border:1px solid #514065;background:#302141;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:#f4efff}
 .cal-b.on,.cal-primary{background:#6d28d9;border-color:#6d28d9;color:#fff}.cal-range{font-weight:700;font-size:13px;color:#f4efff;min-width:150px;text-align:center}
 .cal-chip{display:inline-flex;align-items:center;gap:6px}.cal-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.cal-scroll{overflow-x:auto}.cal-week{display:grid;grid-template-columns:44px repeat(7,minmax(92px,1fr));min-width:700px}
+.cal-scroll{overflow-x:auto}.cal-week{display:grid}
 .cal-h{text-align:center;font-size:12px;font-weight:700;color:#c4b8d8;padding:6px 0;border-bottom:1px solid #514065}.cal-h.today{color:#fff;background:#6d28d9;border-radius:10px 10px 0 0}
-.cal-hours div{height:44px;font-size:10px;color:#c4b8d8;text-align:right;padding-right:6px}
-.cal-col{position:relative;border-left:1px solid #3d2e52;background:repeating-linear-gradient(#21172f,#21172f 43px,#3d2e52 43px,#3d2e52 44px);cursor:pointer}
-.cal-ev{position:absolute;overflow:hidden;border-radius:8px;padding:2px 5px;font-size:11px;line-height:1.25;text-align:left;border:0;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 45%,#21172f);color:#fff}
-.cal-ev.plan{border-style:dashed;border-width:1px;border-color:var(--c);background:#2a1f3b;cursor:default}
+.cal-hours div{height:64px;font-size:11px;color:#c4b8d8;text-align:right;padding-right:6px}
+.cal-col{position:relative;border-left:1px solid #3d2e52;background:repeating-linear-gradient(#21172f,#21172f 31px,#2b203c 31px,#2b203c 32px,#21172f 32px,#21172f 63px,#3d2e52 63px,#3d2e52 64px);cursor:pointer}
+.cal-ev{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;overflow:hidden;border-radius:8px;padding:5px 6px;font-size:11px;line-height:1.25;text-align:left;border:0;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 45%,#21172f);color:#fff}
+.cal-ev.plan{background:color-mix(in srgb,var(--c) 30%,#21172f);cursor:default}
+.cal-ev b{font-size:12px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.cal-ev span{color:#d9d0ea;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%}
 .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal-day{min-height:86px;border:1px solid #3d2e52;border-radius:10px;padding:4px;cursor:pointer;overflow:hidden}
 .cal-day:hover,.cal-col:hover{background-color:#302141}.cal-day.out{opacity:.4}.cal-day.today{border:2px solid #d8b4fe}.cal-num{font-size:11px;font-weight:700;color:#c4b8d8}
 .cal-mini{display:block;width:100%;margin-top:2px;border:0;border-left:3px solid var(--c);border-radius:5px;background:color-mix(in srgb,var(--c) 45%,#21172f);font-size:10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 4px;color:#fff}
@@ -71,6 +74,23 @@
     }
     close();
     return sorted;
+  }
+
+  // Sichtbare Stunden: eine Stunde Luft um die Einträge, ohne Einträge 07–22 Uhr.
+  function hourRange(events) {
+    if (!events.length) return [7, 22];
+    const first = Math.min(...events.map(e => Math.floor(minutes(e.inizio) / 60)));
+    const last = Math.max(...events.map(e => Math.ceil(minutes(e.fine) / 60)));
+    return [Math.max(0, first - 1), Math.min(24, last + 1)];
+  }
+
+  // Jede Mannschaft aus dem Wochenplan bekommt in jeder Woche dieselbe Farbe.
+  function teamColor(name, plan) {
+    const norm = value => String(value).trim().toLowerCase();
+    const names = [...new Set(plan.map(p => norm(p.squadra)))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+    let index = names.indexOf(norm(name));
+    if (index < 0) index = [...norm(name)].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+    return TEAM_COLORS[index % TEAM_COLORS.length];
   }
 
   function el(tag, props = {}, ...children) {
@@ -123,12 +143,12 @@
     function eventsOf(day) {
       const date = iso(day);
       const list = data.prenotazioni.filter(p => p[key] && p.data === date && (!filter || p[key] === filter))
-        .map(p => ({ ...p, color: color(p[key]), resource: resources().find(r => r.id === p[key])?.nome || '' }));
+        .map(p => ({ ...p, color: field ? teamColor(p.titolo, data.piano) : color(p[key]), resource: resources().find(r => r.id === p[key])?.nome || '' }));
       if (field) {
         for (const p of data.piano.filter(p => p.giorno === ((day.getDay() + 6) % 7) + 1 && runsOn(p, date))) {
           const match = resources().find(r => r.nome.trim().toLowerCase() === p.struttura.trim().toLowerCase());
           if (filter && match?.id !== filter) continue;
-          list.push({ inizio: p.inizio, fine: p.fine, titolo: p.squadra, resource: p.struttura, plan: true, color: match ? color(match.id) : '#8d879b' });
+          list.push({ inizio: p.inizio, fine: p.fine, titolo: p.squadra, resource: p.struttura, plan: true, color: teamColor(p.squadra, data.piano) });
         }
       }
       return list.sort((a, b) => a.inizio.localeCompare(b.inizio));
@@ -144,27 +164,35 @@
 
     function weekView() {
       const [start] = range();
-      const all = Array.from({ length: 7 }, (_, i) => addDays(start, i)).map(day => ({ day, events: eventsOf(day) }));
+      const all = Array.from({ length: 7 }, (_, i) => addDays(start, i)).map(day => {
+        const events = lanes(eventsOf(day));
+        return { day, events, width: Math.max(0, ...events.map(e => e.lanes)) };
+      });
       const times = all.flatMap(d => d.events);
-      const first = Math.min(7, ...times.map(e => Math.floor(minutes(e.inizio) / 60)));
-      const last = Math.max(22, ...times.map(e => Math.ceil(minutes(e.fine) / 60)));
-      const grid = el('div', { className: 'cal-week' }, el('div', { className: 'cal-h' }));
+      const [first, last] = hourRange(times);
+      const places = new Set(times.map(e => e.resource)).size;
+      // Tage mit parallelen Trainings werden breiter, leere Tage schmaler.
+      const columns = all.map(d => d.width ? `minmax(${Math.max(96, d.width * 84)}px,${d.width}fr)` : 'minmax(48px,.5fr)');
+      const minWidth = all.reduce((sum, d) => sum + (d.width ? Math.max(96, d.width * 84) : 48), 48);
+      const grid = el('div', { className: 'cal-week', style: `grid-template-columns:48px ${columns.join(' ')};min-width:${minWidth}px` },
+        el('div', { className: 'cal-h' }));
       all.forEach(({ day }, i) => grid.append(el('div', { className: 'cal-h' + (iso(day) === iso(new Date()) ? ' today' : ''), textContent: `${t().days[i]} ${day.getDate()}.` })));
       grid.append(el('div', { className: 'cal-hours' }, ...Array.from({ length: last - first }, (_, i) => el('div', { textContent: `${pad(first + i)}:00` }))));
       for (const { day, events } of all) {
-        const column = el('div', { className: 'cal-col', style: `height:${(last - first) * 44}px` });
+        const column = el('div', { className: 'cal-col', style: `height:${(last - first) * HOUR}px` });
         column.onclick = event => {
           const offset = event.clientY - column.getBoundingClientRect().top;
-          const begin = Math.min(first * 60 + Math.floor(offset / 22) * 30, 22 * 60 + 30);
+          const begin = Math.min(first * 60 + Math.floor(offset / (HOUR / 2)) * 30, 22 * 60 + 30);
           openEntry({ data: iso(day), inizio: clock(begin), fine: clock(begin + 60) });
         };
-        for (const e of lanes(events)) {
+        for (const e of events) {
           const block = eventButton(e, 'cal-ev');
-          block.style.top = `${(minutes(e.inizio) - first * 60) * 44 / 60}px`;
-          block.style.height = `${Math.max(20, (minutes(e.fine) - minutes(e.inizio)) * 44 / 60 - 2)}px`;
-          block.style.left = `${e.lane * 100 / e.lanes}%`;
-          block.style.width = `${100 / e.lanes - 1}%`;
-          block.append(el('b', { textContent: e.titolo }), el('br'), `${e.inizio}–${e.fine}`, el('br'), e.resource);
+          block.style.top = `${(minutes(e.inizio) - first * 60) * HOUR / 60}px`;
+          block.style.height = `${Math.max(22, (minutes(e.fine) - minutes(e.inizio)) * HOUR / 60 - 3)}px`;
+          block.style.left = `calc(${e.lane * 100 / e.lanes}% + 2px)`;
+          block.style.width = `calc(${100 / e.lanes}% - 4px)`;
+          block.append(el('b', { textContent: e.titolo }), el('span', { textContent: `${e.inizio.slice(0, 5)}–${e.fine.slice(0, 5)}` }));
+          if (places > 1) block.append(el('span', { textContent: e.resource }));
           column.append(block);
         }
         grid.append(column);
@@ -329,6 +357,6 @@
     return { load, redraw: () => { close(); draw(); }, clear() { request++; close(); data = null; failed = false; container.replaceChildren(); } };
   }
 
-  root.AthledoCalendario = { mount, lanes, runsOn };
+  root.AthledoCalendario = { mount, lanes, runsOn, hourRange, teamColor };
   if (typeof module !== 'undefined') module.exports = root.AthledoCalendario;
 })(typeof window !== 'undefined' ? window : globalThis);
