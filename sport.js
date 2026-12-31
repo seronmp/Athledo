@@ -130,6 +130,8 @@
       return result.data;
     }
     async function load() {
+      // Vergangene Trainings aus dem Wochenplan eintragen; ohne allenamenti-dal-piano.sql passiert nichts.
+      try { await client.rpc('allenamenti_dal_piano', { p_codice: code }); } catch (error) { /* übrige Bereiche bleiben nutzbar */ }
       data = await call('elenco');
       // Ohne classifiche.sql bleiben die übrigen Bereiche nutzbar.
       try { standings = (await client.rpc('classifiche', { p_codice: code })).data || []; } catch (error) { standings = []; }
