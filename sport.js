@@ -47,6 +47,19 @@
       emailHint: 'optional, für den Zugang', records: 'Von Eltern ausgefüllte Daten', show: 'Anzeigen' }
   };
 
+  // Jede Sektion bekommt eine feste Farbe (in der Reihenfolge, in der sie angelegt wurde).
+  const COLORS = ['#3b82f6', '#22c55e', '#f97316', '#ec4899', '#14b8a6', '#eab308', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+  function sectionColor(sections, id) {
+    const index = sections.map(s => s.id).sort((a, b) => a - b).indexOf(id);
+    return index < 0 ? '#8a7da3' : COLORS[index % COLORS.length];
+  }
+  // Initialen für den Avatar: „Anna Maria Muster“ → „AM“.
+  function initials(name) {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const letters = words.length > 1 ? [words[0], words[words.length - 1]].map(w => Array.from(w)[0]) : Array.from(words[0] || '?').slice(0, 2);
+    return letters.join('').toUpperCase();
+  }
+
   function stats(data, teamId, now) {
     const trainings = data.allenamenti.filter(a => a.squadra_id === teamId);
     const matches = data.contenuti.filter(c => c.squadra_id === teamId && c.tipo === 'match'
@@ -189,6 +202,27 @@
     const sectionName = id => (data.sezioni.find(s => s.id === id) || {}).nome;
     const teamLabel = s => (sectionName(s.sezione_id) ? sectionName(s.sezione_id) + ' · ' : '') + s.nome;
 
+    const colorOf = id => sectionColor(data.sezioni, id);
+    const teamColor = id => colorOf((data.squadre.find(s => s.id === id) || {}).sezione_id);
+    // Farbiger Rand in der Sektionsfarbe.
+    const stripe = (node, color) => { node.style.cssText = `border-left:6px solid ${color};padding-left:10px`; return node; };
+    const chip = (label, color, ...extra) => {
+      const node = el('span', { className: 'inline-flex items-center gap-1 text-xs font-semibold' }, text('span', label), ...extra);
+      node.style.cssText = `border:1px solid ${color};background:color-mix(in srgb,${color} 28%,#21172f);color:#fff;border-radius:999px;padding:3px 10px`;
+      return node;
+    };
+    // Avatar mit Initialen; die Farbe zeigt die Sektion der ersten Mannschaft. Keine Fotos.
+    function avatar(coach) {
+      const color = teamColor(coach.squadre[0]);
+      const node = text('span', initials(coach.nome));
+      node.setAttribute('aria-hidden', 'true');
+      node.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;`
+        + `background:${color};color:#fff;font:800 14px sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)`;
+      return node;
+    }
+    const coachRow = (coach, ...details) => el('div', { className: 'border-t pt-2 flex gap-3 items-center text-sm' },
+      avatar(coach), el('div', { className: 'flex-1' }, text('p', coach.nome, 'font-semibold'), ...details));
+
     function trainings() {
       const current = data.allenamenti.find(a => a.id === editing && a.squadra_id === teamId);
       const date = input('date', current ? current.data : new Date().toLocaleDateString('sv'), { required: true });
@@ -241,9 +275,10 @@
     function statistics() {
       const s = stats(data, teamId, new Date());
       const row = (cells, tag) => el('tr', { className: 'border-t' }, ...cells.map(c => text(tag, String(c), 'p-2 text-left')));
-      const names = data.allenatori.filter(c => c.squadre.includes(teamId)).map(c => c.nome).join(', ');
+      const coaches = data.allenatori.filter(c => c.squadre.includes(teamId));
       return [card(teamLabel(team()),
-        text('p', t('coaches') + ': ' + (names || '–'), 'text-sm'),
+        text('p', t('coaches') + ': ' + (coaches.length ? '' : '–'), 'text-sm'),
+        ...coaches.map(c => coachRow(c)),
         text('p', t('done') + ': ' + s.allenamenti + ' · ' + t('played_m') + ': ' + s.partite, 'text-sm font-semibold'),
         el('div', { className: 'overflow-x-auto' }, el('table', { className: 'w-full text-sm' },
           row([t('athlete'), t('present'), t('absent'), t('excused'), t('played')], 'th'),
@@ -285,8 +320,8 @@
       if (data.sezioni.length) {
         nodes.push(card(`${t('sections')} (${data.sezioni.length})`, ...data.sezioni.map(z => {
           const names = data.squadre.filter(s => s.sezione_id === z.id).map(s => s.nome);
-          return el('div', { className: 'border-t pt-2 text-sm' }, text('p', z.nome, 'font-semibold'),
-            text('p', names.length ? names.join(', ') : t('noTeams'), 'text-slate-600'));
+          return stripe(el('div', { className: 'border-t pt-2 text-sm' }, text('p', z.nome, 'font-semibold'),
+            text('p', names.length ? names.join(', ') : t('noTeams'), 'text-slate-600')), colorOf(z.id));
         })));
       }
       const teamName = input('text', '', { required: true, maxLength: 150 });
@@ -305,11 +340,16 @@
         nodes.push(form(t('addCoach'), [field(t('coach'), coach), field(t('team'), coachTeam), field(t('name'), coachName),
           field(t('email'), coachMail)], t('add'), () => act('allenatore', { allenatore_id: coach.value,
             squadra_id: coachTeam.value, nome: coachName.value, email: coachMail.value })));
-        nodes.push(card(t('coaches'), ...data.allenatori.flatMap(c => c.squadre.map(id => {
-          const s = managed.find(x => x.id === id);
-          return s && el('div', { className: 'border-t pt-2 flex gap-2 text-sm' }, text('span', c.nome + ' – ' + teamLabel(s), 'flex-1'),
-            button(t('remove'), () => act('rimuovi_allenatore', { allenatore_id: c.id, squadra_id: id }), true));
-        }))));
+        nodes.push(card(t('coaches'), ...data.allenatori.map(c => {
+          const chips = c.squadre.map(id => managed.find(x => x.id === id)).filter(Boolean).map(x => {
+            const remove = button('✕', () => root.confirm(t('confirm'))
+              && act('rimuovi_allenatore', { allenatore_id: c.id, squadra_id: x.id }), true);
+            remove.setAttribute('aria-label', t('remove') + ': ' + c.nome + ' – ' + teamLabel(x));
+            remove.style.cssText = 'color:#fff;padding:0 2px';
+            return chip(teamLabel(x), teamColor(x.id), remove);
+          });
+          return chips.length ? coachRow(c, el('div', { className: 'flex flex-wrap gap-2 mt-1' }, ...chips)) : null;
+        })));
       }
       if (admin && data.sezioni.length) {
         if (data.squadre.length) {
@@ -322,9 +362,9 @@
         const headOf = select(sections());
         nodes.push(form(t('heads'), [field(t('email'), mail), field(t('section'), headOf)], t('add'),
           () => act('responsabile', { email: mail.value, sezione_id: headOf.value })));
-        nodes.push(card(t('heads'), ...data.responsabili.map(r => el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
+        nodes.push(card(t('heads'), ...data.responsabili.map(r => stripe(el('div', { className: 'border-t pt-2 flex gap-2 text-sm' },
           text('span', r.email + ' – ' + sectionName(r.sezione_id), 'flex-1'),
-          button(t('remove'), () => act('rimuovi_responsabile', { sezione_id: r.sezione_id, user_id: r.user_id }), true)))));
+          button(t('remove'), () => act('rimuovi_responsabile', { sezione_id: r.sezione_id, user_id: r.user_id }), true)), colorOf(r.sezione_id)))));
       }
       if (admin) {
         const list = el('div', { className: 'space-y-2' });
@@ -433,7 +473,8 @@
         tint(bus),
         rows(t('upcoming'), view.upcoming, c => `${when(c)} · ${c.titolo}${c.luogo ? ' · ' + c.luogo : ''}`),
         rows(t('latest'), view.news, c => c.titolo),
-        rows(t('coaches'), view.coaches, c => c.nome)
+        card(t('coaches'), ...(view.coaches.length ? view.coaches.map(c => coachRow(c))
+          : [text('p', t('none'), 'text-sm text-slate-600')]))
       ].map(paint);
     }
 
@@ -452,7 +493,10 @@
         if (!teamId) { box.appendChild(card(t('team'), text('p', t('noTeam'), 'text-sm'))); return; }
         const picker = select(data.squadre.map(s => [s.id, teamLabel(s)]), teamId);
         picker.onchange = () => { teamId = Number(picker.value); editing = null; draw(); };
+        const section = sectionName(team().sezione_id);
+        picker.style.cssText = `border-left:8px solid ${teamColor(teamId)}`;
         box.appendChild(field(t('team'), picker));
+        if (section) box.appendChild(el('div', {}, chip(section, teamColor(teamId))));
       }
       const views = { overview, trainings, matches, stats: statistics, roster: athleteList, news, org: organisation };
       for (const node of views[tab]()) box.appendChild(node);
@@ -461,7 +505,7 @@
     return { load, setLanguage(value) { lang = value; draw(); }, clear() { data = null; roster = null; plan = null; calendar = null; box.replaceChildren(); } };
   }
 
-  const api = { mount, stats, teamOverview, T };
+  const api = { mount, stats, teamOverview, sectionColor, initials, T };
   if (typeof module !== 'undefined') module.exports = api;
   root.AthledoSport = api;
 })(typeof window !== 'undefined' ? window : globalThis);
