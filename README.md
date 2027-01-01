@@ -116,6 +116,12 @@ Rieseguire lo script riporta la demo allo stato iniziale (tocca solo l'associazi
 
 In [superadmin.sql](superadmin.sql) indicare e-mail e codici delle associazioni, poi eseguirlo. L'account vede in basso a sinistra il selettore Verein / Trainer / Eltern. L'area genitori ha un accesso separato: la prima volta bisogna accedere anche lì, con le stesse credenziali.
 
+### Moduli per associazione e cambio associazione
+
+Eseguire [moduli.sql](moduli.sql) dopo superadmin.sql. Il pulsante **Module** (solo superadmin) attiva o disattiva per ogni associazione: Beiträge, Familienportal, Kommunikation, Sport, Plätze & Hallen, Kleinbusse, Ärztliche Atteste. Preset: Nur Beiträge, Club, Komplett. Soci e squadre restano sempre attivi. I moduli spenti vengono nascosti, i dati restano salvati (non è un blocco lato database).
+
+Chi ha un ruolo in più associazioni vede in basso a sinistra un menu per passare dall'una all'altra.
+
 ## Cosa resta da fare
 
 - Provare la demo e tutte le pagine sul progetto Supabase reale.

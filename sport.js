@@ -88,7 +88,7 @@
   }
 
   function mount({ doc, client, code, box, message }) {
-    let data = null, roster = null, lang = 'de', tab = 'overview', teamId = null, editing = null, matchId = null, standings = [], plan = null, calendar = null;
+    let data = null, roster = null, lang = 'de', tab = 'overview', teamId = null, editing = null, matchId = null, standings = [], plan = null, calendar = null, modules = null;
     const t = key => T[lang][key] || key;
 
     function el(tag, props, ...children) {
@@ -131,6 +131,11 @@
     }
     async function load() {
       data = await call('elenco');
+      // Ohne Modul „Sport“ bleiben nur Athleten und Organisation (moduli.sql).
+      try {
+        const active = await client.rpc('moduli', { p_codice: code });
+        modules = Array.isArray(active.data) ? active.data : null;
+      } catch (error) { modules = null; }
       // Ohne classifiche.sql bleiben die übrigen Bereiche nutzbar.
       try { standings = (await client.rpc('classifiche', { p_codice: code })).data || []; } catch (error) { standings = []; }
       // Wochenplan und Kleinbus sind nur für Verwaltung und Sektionsleiter freigegeben.
@@ -437,8 +442,9 @@
       if (!data) return;
       if (!data.squadre.some(s => s.id === teamId)) teamId = data.squadre.length ? data.squadre[0].id : null;
       const manages = data.ruolo !== 'allenatore';
-      const tabs = ['overview', 'trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])];
-      if (!tabs.includes(tab)) tab = 'overview';
+      const tabs = ['overview', 'trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])]
+        .filter(name => !modules || modules.includes('sport') || name === 'roster' || name === 'org');
+      if (!tabs.includes(tab)) tab = tabs[0];
       box.appendChild(el('nav', { className: 'flex flex-wrap gap-2' }, ...tabs.map(name =>
         el('button', { type: 'button', textContent: t(name), onclick: () => { tab = name; message.textContent = ''; draw(); },
           className: 'px-4 py-2 rounded-full text-sm font-semibold border ' + (name === tab ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-800') }))));
