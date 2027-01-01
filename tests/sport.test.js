@@ -34,3 +34,14 @@ test('die Mannschaftsübersicht sammelt Spieler, Trainings und Kleinbus der rich
   assert.equal(view.trainings.length, 1);
   assert.deepEqual(view.bus.map(b => [b.titolo, b.mezzo]), [['U10 Turnier', 'Bus 1']]);
 });
+
+test('Sektionsfarben sind fest und Initialen kurz', () => {
+  const { sectionColor, initials } = require('../sport.js');
+  const sections = [{ id: 7 }, { id: 3 }];
+  assert.equal(sectionColor(sections, 3), sectionColor([{ id: 3 }], 3));
+  assert.notEqual(sectionColor(sections, 3), sectionColor(sections, 7));
+  assert.equal(sectionColor(sections, 99), '#8a7da3');
+  assert.equal(initials('Anna Maria Muster'), 'AM');
+  assert.equal(initials('Öz'), 'ÖZ');
+  assert.equal(initials(''), '?');
+});
