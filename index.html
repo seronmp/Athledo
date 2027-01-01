@@ -62,6 +62,7 @@
           <button onclick="switchTab('facilities')" id="tab-facilities" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_facilities">Campi & Palestre</button>
           <button onclick="switchTab('fleet')" id="tab-fleet" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_fleet">Gestione Pulmini</button>
           <button onclick="switchTab('treasury')" id="tab-treasury" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_treasury">Tesoreria & Quote</button>
+          <button onclick="switchTab('cassa')" id="tab-cassa" class="px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100" data-i18n="nav_cassa">Kassabuch</button>
         </nav>
 
         <!-- Admin Tools & Lingua -->
@@ -145,6 +146,7 @@
 
       <!-- SEZIONE TESORERIA & QUOTE -->
       <div id="section-treasury" class="hidden space-y-6"></div>
+      <div id="section-cassa" class="hidden"></div>
 
       <!-- SEZIONE 2: CAMPI & PALESTRE -->
       <div id="section-facilities" class="hidden space-y-6">
@@ -310,6 +312,7 @@
         nav_facilities: "Campi & Palestre",
         nav_fleet: "Gestione Pulmini",
         nav_treasury: "Tesoreria & Quote",
+        nav_cassa: "Libro cassa",
         total_athletes: "Atleti Tesserati",
         expiring_certificates: "Certificati in Scadenza (30 gg)",
         expired_certificates: "Certificati Scaduti",
@@ -482,6 +485,7 @@
         nav_facilities: "Plätze & Hallen",
         nav_fleet: "Kleinbusse Verwaltung",
         nav_treasury: "Finanzwesen & Beiträge",
+        nav_cassa: "Kassabuch",
         total_athletes: "Registrierte Athleten",
         expiring_certificates: "Ablaufende Atteste (30 Tage)",
         expired_certificates: "Abgelaufene Atteste",
@@ -769,6 +773,11 @@
             client: supabaseClient, code: selectedCode, getLang: () => currentLang
           });
         }
+        if (!isSection && window.AthledoCassa && !window.cashBook) {
+          window.cashBook = window.AthledoCassa.mount(document.getElementById('section-cassa'), {
+            client: supabaseClient, code: selectedCode, getLang: () => currentLang
+          });
+        }
         if (window.AthledoCalendario && !window.fieldCalendar) {
           window.fieldCalendar = window.AthledoCalendario.mount(document.getElementById('field-calendar'), {
             type: 'campo', getRole: () => window.athledoRolle, client: supabaseClient, code: selectedCode, getLang: () => currentLang
@@ -793,14 +802,14 @@
 
     // ---- NAVIGAZIONE E MODULI ----
     window.switchTab = function(tab) {
-      for (const name of ['certificates', 'manage', 'coaches', 'payments', 'athletes', 'facilities', 'fleet', 'treasury']) {
+      for (const name of ['certificates', 'manage', 'coaches', 'payments', 'athletes', 'facilities', 'fleet', 'treasury', 'cassa']) {
         document.getElementById(`section-${name}`).classList.add('hidden');
         document.getElementById(`tab-${name}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-emerald-800/60 text-emerald-100 whitespace-nowrap";
       }
       document.getElementById(`section-${tab}`).classList.remove('hidden');
       document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap";
-      document.getElementById('demo-notice').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet'].includes(tab));
-      document.getElementById('manage-fields').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet'].includes(tab));
+      document.getElementById('demo-notice').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet', 'cassa'].includes(tab));
+      document.getElementById('manage-fields').classList.toggle('hidden', ['certificates', 'manage', 'coaches', 'payments', 'fleet', 'cassa'].includes(tab));
       if (tab === 'coaches') {
         const page = new URL('allenatori.html', window.location.href);
         page.search = new URL(window.location.href).search;
@@ -815,6 +824,7 @@
       if (tab === 'facilities' && window.facilitiesManager) window.facilitiesManager.load();
       if (tab === 'facilities') window.fieldCalendar?.load();
       if (tab === 'fleet') window.busCalendar?.load();
+      if (tab === 'cassa') window.cashBook?.load();
     };
 
     window.setSeason = function(season) {
@@ -862,6 +872,7 @@
       window.facilitiesManager?.redraw();
       window.fieldCalendar?.redraw();
       window.busCalendar?.redraw();
+      window.cashBook?.redraw();
     };
 
     // ---- ATHLETEN UND ZUSATZFELDER (Daten aus dem Familienportal) ----
@@ -1097,6 +1108,7 @@
             window.facilitiesManager?.clear();
             window.fieldCalendar?.clear();
             window.busCalendar?.clear();
+            window.cashBook?.clear();
             window.AthledoWhatsAppPreview?.clear();
             document.getElementById('certificates-frame').src = 'about:blank';
             document.getElementById('coaches-frame').src = 'about:blank';
@@ -1123,6 +1135,7 @@
   <script src="gestione.js"></script>
   <script src="mitglieder.js"></script>
   <script src="pagamenti.js"></script>
+  <script src="cassa.js"></script>
    <script src="athledo-plus.js"></script>
   <script src="pwa.js"></script>
 </body>
