@@ -84,11 +84,13 @@
       </div>
     </section>
 
+    <div id="sponsor-band"></div>
     <p id="payment-notice" role="status" aria-live="polite" class="hidden text-sm bg-white border rounded-xl p-4"></p>
     <p id="message" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
   </main>
   <script src="scheda-figlio.js"></script>
   <script src="partita.js"></script>
+  <script src="sponsor.js"></script>
   <script>
     const url = 'https://qnwtpqwlovdwtjbuqppu.supabase.co';
     const key = 'sb_publishable_Jzvgwbb7TDlq_8U2dZPyww_hcjNvvV4';
@@ -136,6 +138,8 @@
         document.getElementById('tab-' + view).className = 'px-4 py-2 rounded-full text-sm font-semibold border '
           + (view === name ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-800');
       }
+      // Keine Werbung bei den Daten der Kinder.
+      document.getElementById('sponsor-band').classList.toggle('hidden', name === 'family');
     }
     for (const view of views) document.getElementById('tab-' + view).addEventListener('click', () => showView(view));
     showView('news');
@@ -223,6 +227,7 @@
         if (!data.figli.length) showView('family');
         login.classList.add('hidden');
         portal.classList.remove('hidden');
+        if (window.AthledoSponsor) window.AthledoSponsor.band(document.getElementById('sponsor-band'), { client, code: clubCode });
       } catch (error) {
         if (generation !== portalGeneration) return;
         console.error('Caricamento portale non riuscito:', error);
@@ -410,6 +415,7 @@
           document.getElementById('requests').replaceChildren();
           document.getElementById('contents').replaceChildren();
           document.getElementById('news').replaceChildren();
+          document.getElementById('sponsor-band').replaceChildren();
           showView('news');
           document.getElementById('fees').replaceChildren();
           document.getElementById('fees-section').classList.add('hidden');

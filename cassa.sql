@@ -33,7 +33,7 @@ alter table archivio_associazioni.quote_dovute
 -- Nuovo modulo attivabile 'cassa'.
 alter table archivio_associazioni.moduli_associazione drop constraint if exists moduli_associazione_moduli_check;
 alter table archivio_associazioni.moduli_associazione add constraint moduli_associazione_moduli_check
-  check (moduli <@ array['quote','famiglie','comunicazione','sport','impianti','pulmini','certificati','cassa']);
+  check (moduli <@ array['quote','famiglie','comunicazione','sport','impianti','pulmini','certificati','cassa','sponsor']);
 
 create or replace function public.cassa(p_codice text, p_azione text, p_dati jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = ''

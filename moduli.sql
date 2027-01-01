@@ -2,7 +2,7 @@
 -- Senza una riga in questa tabella l'associazione ha tutti i moduli.
 create table if not exists archivio_associazioni.moduli_associazione (
   associazione_id bigint primary key references archivio_associazioni.associazioni(id) on delete cascade,
-  moduli text[] not null check (moduli <@ array['quote','famiglie','comunicazione','sport','impianti','pulmini','certificati','cassa'])
+  moduli text[] not null check (moduli <@ array['quote','famiglie','comunicazione','sport','impianti','pulmini','certificati','cassa','sponsor'])
 );
 alter table archivio_associazioni.moduli_associazione enable row level security;
 revoke all on archivio_associazioni.moduli_associazione from public, anon, authenticated;
