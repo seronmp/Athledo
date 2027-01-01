@@ -318,6 +318,8 @@
     } else {
       baseSwitch(tab);
     }
+    // Nur der gewählte Reiter bleibt violett; baseSwitch setzt die Klasse selbst wieder.
+    if (mine.includes(tab)) nav?.querySelectorAll('button').forEach((b) => b.classList.remove('bg-emerald-800', 'text-white'));
     nav?.querySelectorAll('button').forEach((b) => b.toggleAttribute('aria-current', false));
     document.getElementById('tab-' + tab)?.setAttribute('aria-current', 'page');
   };
