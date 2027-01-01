@@ -396,3 +396,7 @@ Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamen
 ## Kassabuch (libro cassa)
 
 Eseguire [cassa.sql](cassa.sql) dopo pagamenti.sql, sektionen-rechte.sql e moduli.sql. La scheda **Kassabuch** è visibile solo agli amministratori principali ed è un modulo attivabile (`cassa`). Si inseriscono saldo iniziale di banca e contanti; le quote segnate come pagate entrano da sole (conto banca, modificabile), le altre entrate, le uscite e i giroconti si registrano a mano. Le registrazioni non si cancellano, si annullano. Riepilogo per categoria e sezione, esportazione CSV. Non è una contabilità fiscale: il formato del rendiconto va concordato con il commercialista.
+
+## Sponsor
+
+Eseguire [sponsor.sql](sponsor.sql) dopo cassa.sql. La scheda **Sponsoren** è solo per gli amministratori principali ed è un modulo attivabile (`sponsor`). Per ogni sponsor: nome, logo (ridotto nel browser e salvato nel database), sito facoltativo e periodo. I loghi attivi compaiono in fondo al portale famiglie (non nella scheda dei figli) e nella bacheca. Nessun tracciamento. L'incasso si registra nel libro cassa.

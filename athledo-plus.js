@@ -307,7 +307,7 @@
   window.switchTab = (tab) => {
     mine.forEach((n) => sections[n]?.classList.add('hidden'));
     if (mine.includes(tab)) {
-      ['certificates', 'manage', 'coaches', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury', 'cassa'].forEach((n) => {
+      ['certificates', 'manage', 'coaches', 'payment-links', 'athletes', 'facilities', 'fleet', 'treasury', 'cassa', 'sponsor'].forEach((n) => {
         document.getElementById('section-' + n)?.classList.add('hidden');
       });
       sections[tab]?.classList.remove('hidden');
@@ -315,6 +315,7 @@
       document.getElementById('manage-fields')?.classList.add('hidden');
       render();
       if (tab === 'board') loadPublished();
+      if (tab === 'board') window.showSponsorBand?.();
     } else {
       baseSwitch(tab);
     }

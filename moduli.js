@@ -2,7 +2,7 @@
 (function (root) {
   const MODULES = [
     ['quote', 'Beiträge'], ['famiglie', 'Familienportal'], ['comunicazione', 'Kommunikation'], ['sport', 'Sport'],
-    ['impianti', 'Plätze & Hallen'], ['pulmini', 'Kleinbusse'], ['certificati', 'Ärztliche Atteste'], ['cassa', 'Kassabuch']
+    ['impianti', 'Plätze & Hallen'], ['pulmini', 'Kleinbusse'], ['certificati', 'Ärztliche Atteste'], ['cassa', 'Kassabuch'], ['sponsor', 'Sponsoren']
   ];
   const ALL = MODULES.map(([key]) => key);
   const PRESETS = [
@@ -19,7 +19,8 @@
     impianti: ['#tab-facilities'],
     pulmini: ['#tab-fleet'],
     certificati: ['.modulo-certificati', '#tab-certificates', '[data-action="certificates"]'],
-    cassa: ['#tab-cassa']
+    cassa: ['#tab-cassa'],
+    sponsor: ['#tab-sponsor', '.ap-sponsoren']
   };
 
   function hiddenSelectors(active) {
