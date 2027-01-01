@@ -54,17 +54,17 @@
         text('h3', child.nome + ' · ' + child.squadra, 'font-bold'), data,
         text('p', 'Bestellung: ' + (child.ordine_consegnato ? 'erhalten' : 'noch nicht erhalten') + ' · '
           + (child.ordine_pagato ? 'bezahlt' : 'nicht bezahlt'), 'text-sm'),
-        text('h4', 'Ärztliches Attest', 'font-bold border-t pt-4'),
-        text('p', certificateStatus(child.certificato, new Date().toLocaleDateString('sv')), 'text-sm'));
+        text('h4', 'Ärztliches Attest', 'modulo-certificati font-bold border-t pt-4'),
+        text('p', certificateStatus(child.certificato, new Date().toLocaleDateString('sv')), 'modulo-certificati text-sm'));
       if (!uploadEnabled) {
-        node.appendChild(text('p', 'Das Hochladen ist vom Verein noch nicht freigeschaltet.', 'text-sm text-slate-600'));
+        node.appendChild(text('p', 'Das Hochladen ist vom Verein noch nicht freigeschaltet.', 'modulo-certificati text-sm text-slate-600'));
         return node;
       }
       const expiry = input('date', { required: true });
       const file = input('file', { required: true, accept: 'application/pdf' });
       const status = text('p', '', 'text-sm font-semibold');
       const button = submit('Attest hochladen');
-      const upload = el('form', { className: 'grid gap-3 sm:grid-cols-2' }, field('Ablaufdatum', expiry),
+      const upload = el('form', { className: 'modulo-certificati grid gap-3 sm:grid-cols-2' }, field('Ablaufdatum', expiry),
         field('PDF (max. 5 MB)', file), el('div', { className: 'sm:col-span-2' }, button, status));
       upload.onsubmit = async event => {
         event.preventDefault();

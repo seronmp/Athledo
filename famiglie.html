@@ -6,6 +6,7 @@
   <title>Elternportal - Athledo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="moduli.js"></script>
   <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
 </head>
@@ -145,6 +146,19 @@
         const { data, error } = await client.rpc('portale_genitore', { p_codice: clubCode });
         if (generation !== portalGeneration) return;
         if (error) throw error;
+        if (window.AthledoModuli) {
+          const modules = await window.AthledoModuli.load(client, clubCode);
+          if (generation !== portalGeneration) return;
+          if (!modules.includes('famiglie')) {
+            showLogin();
+            message.textContent = 'Das Elternportal ist für diesen Verein nicht aktiviert.';
+            return;
+          }
+          window.AthledoModuli.apply(modules, document);
+          const hidden = window.AthledoModuli.hiddenSelectors(modules);
+          const current = views.find(v => !document.getElementById('view-' + v).classList.contains('hidden'));
+          if (hidden.includes('#view-' + current)) showView(views.find(v => !hidden.includes('#view-' + v)));
+        }
         const children = document.getElementById('children');
         const requests = document.getElementById('requests');
         const contents = document.getElementById('contents');
