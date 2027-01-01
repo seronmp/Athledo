@@ -101,6 +101,7 @@ Nel SQL Editor di Supabase, in quest'ordine:
 12. `sektionen-rechte.sql` (permessi per sezione)
 13. `piano-periodo.sql` (data iniziale e finale degli allenamenti ricorrenti)
 14. `mitglieder-import.sql` (importazione CSV dei soci e scheda del socio; rieseguirlo dopo ogni nuova esecuzione di `sektionen-rechte.sql` o `gestione-atleti.sql`)
+15. `allenamenti-dal-piano.sql` (gli allenamenti passati del piano risultano svolti in Trainer & Sektionen; l'allenatore può modificarli o cancellarli)
 
 Facoltativi: `google-drive.sql`, `stripe-link-account.sql`.
 
