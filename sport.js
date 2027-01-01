@@ -3,7 +3,7 @@
   const T = {
     it: { overview: 'Panoramica', players: 'Giocatori', weekly: 'Allenamenti programmati', bus: 'Pulmino (prossimi 60 giorni)',
       upcoming: 'Prossimi appuntamenti', latest: 'Ultime notizie', unavailable: 'Non disponibile.', certUntil: 'certificato fino al', noCert: 'manca il certificato',
-      unpaid: 'ordine non pagato', since: 'dal', until: 'fino al', busHint: 'Vengono mostrate le prenotazioni con il nome della squadra in "Viaggio / destinazione".', trainings: 'Allenamenti', matches: 'Partite', stats: 'Statistiche', news: 'Notizie', org: 'Organizzazione',
+      unpaid: 'ordine non pagato', noTeams: 'Ancora nessuna squadra.', since: 'dal', until: 'fino al', busHint: 'Vengono mostrate le prenotazioni con il nome della squadra in "Viaggio / destinazione".', trainings: 'Allenamenti', matches: 'Partite', stats: 'Statistiche', news: 'Notizie', org: 'Organizzazione',
       team: 'Squadra', date: 'Data', minutes: 'Minuti', note: 'Note', presente: 'Presente', assente: 'Assente',
       giustificato: 'Giustificato', save: 'Salva', newTraining: 'Nuovo allenamento', edit: 'Modifica', remove: 'Elimina',
       confirm: 'Eliminare davvero?', result: 'Risultato', callUps: 'Convocati', athlete: 'Atleta', present: 'Presenze',
@@ -25,7 +25,7 @@
       emailHint: 'facoltativa, per dare l’accesso', records: 'Dati compilati dai genitori', show: 'Mostra' },
     de: { overview: 'Übersicht', players: 'Spieler', weekly: 'Trainings laut Wochenplan', bus: 'Kleinbus (nächste 60 Tage)',
       upcoming: 'Nächste Termine', latest: 'Letzte Mitteilungen', unavailable: 'Nicht verfügbar.', certUntil: 'Attest bis', noCert: 'Attest fehlt',
-      unpaid: 'Bestellung offen', since: 'ab', until: 'bis', busHint: 'Angezeigt werden Reservierungen mit dem Mannschaftsnamen unter „Fahrt / Ziel“.', trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
+      unpaid: 'Bestellung offen', noTeams: 'Noch keine Mannschaft.', since: 'ab', until: 'bis', busHint: 'Angezeigt werden Reservierungen mit dem Mannschaftsnamen unter „Fahrt / Ziel“.', trainings: 'Trainings', matches: 'Spiele', stats: 'Statistik', news: 'Neuigkeiten', org: 'Organisation',
       team: 'Mannschaft', date: 'Datum', minutes: 'Minuten', note: 'Notizen', presente: 'Anwesend', assente: 'Abwesend',
       giustificato: 'Entschuldigt', save: 'Speichern', newTraining: 'Neues Training', edit: 'Bearbeiten', remove: 'Löschen',
       confirm: 'Wirklich löschen?', result: 'Ergebnis', callUps: 'Aufgebot', athlete: 'Athlet', present: 'Anwesend',
@@ -88,7 +88,7 @@
   }
 
   function mount({ doc, client, code, box, message }) {
-    let data = null, roster = null, lang = 'de', tab = 'overview', teamId = null, editing = null, matchId = null, standings = [], plan = null, calendar = null;
+    let data = null, roster = null, lang = 'de', tab = 'overview', teamId = null, editing = null, matchId = null, standings = [], plan = null, calendar = null, modules = null;
     const t = key => T[lang][key] || key;
 
     function el(tag, props, ...children) {
@@ -131,6 +131,11 @@
     }
     async function load() {
       data = await call('elenco');
+      // Ohne Modul „Sport“ bleiben nur Athleten und Organisation (moduli.sql).
+      try {
+        const active = await client.rpc('moduli', { p_codice: code });
+        modules = Array.isArray(active.data) ? active.data : null;
+      } catch (error) { modules = null; }
       // Ohne classifiche.sql bleiben die übrigen Bereiche nutzbar.
       try { standings = (await client.rpc('classifiche', { p_codice: code })).data || []; } catch (error) { standings = []; }
       // Wochenplan und Kleinbus sind nur für Verwaltung und Sektionsleiter freigegeben.
@@ -275,6 +280,14 @@
       if (admin) {
         const name = input('text', '', { required: true, maxLength: 100 });
         nodes.push(form(t('addSection'), [field(t('name'), name)], t('add'), () => act('sezione', { nome: name.value })));
+      }
+      // Alle Sektionen auflisten, auch solche ohne Mannschaft.
+      if (data.sezioni.length) {
+        nodes.push(card(`${t('sections')} (${data.sezioni.length})`, ...data.sezioni.map(z => {
+          const names = data.squadre.filter(s => s.sezione_id === z.id).map(s => s.nome);
+          return el('div', { className: 'border-t pt-2 text-sm' }, text('p', z.nome, 'font-semibold'),
+            text('p', names.length ? names.join(', ') : t('noTeams'), 'text-slate-600'));
+        })));
       }
       const teamName = input('text', '', { required: true, maxLength: 150 });
       const inSection = select(admin ? [['', '–'], ...sections()] : sections());
@@ -429,8 +442,9 @@
       if (!data) return;
       if (!data.squadre.some(s => s.id === teamId)) teamId = data.squadre.length ? data.squadre[0].id : null;
       const manages = data.ruolo !== 'allenatore';
-      const tabs = ['overview', 'trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])];
-      if (!tabs.includes(tab)) tab = 'overview';
+      const tabs = ['overview', 'trainings', 'matches', 'stats', ...(roster ? ['roster'] : []), ...(manages ? ['news', 'org'] : [])]
+        .filter(name => !modules || modules.includes('sport') || name === 'roster' || name === 'org');
+      if (!tabs.includes(tab)) tab = tabs[0];
       box.appendChild(el('nav', { className: 'flex flex-wrap gap-2' }, ...tabs.map(name =>
         el('button', { type: 'button', textContent: t(name), onclick: () => { tab = name; message.textContent = ''; draw(); },
           className: 'px-4 py-2 rounded-full text-sm font-semibold border ' + (name === tab ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-800') }))));

@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SDK di Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="moduli.js"></script>
   <script src="ruoli.js"></script>
   <link rel="stylesheet" href="theme.css">
   <style>
@@ -718,6 +719,12 @@
         const role = await supabaseClient.rpc('mio_ruolo', { p_codice: selectedCode });
         if (generation !== accessGeneration) return false;
         const isSection = role?.data?.ruolo === 'sezione';
+        if (window.AthledoModuli) {
+          const modules = await window.AthledoModuli.load(supabaseClient, selectedCode);
+          if (generation !== accessGeneration) return false;
+          window.athledoModuli = modules;
+          window.AthledoModuli.apply(modules, document);
+        }
         if (result.error && !isSection) throw result.error;
         window.athledoRolle = role?.data?.ruolo ? role.data : { ruolo: 'admin', sezioni: [] };
         document.body?.classList.toggle('rolle-sektion', isSection);
@@ -773,7 +780,7 @@
         appContent.classList.remove('hidden');
         window.facilitiesManager?.redraw();
         window.weeklyPlan?.redraw();
-        if (isSection) switchTab('facilities');
+        if (isSection) switchTab(window.athledoModuli?.includes('impianti') === false ? 'coaches' : 'facilities');
         return true;
       } catch (error) {
         if (generation !== accessGeneration) return false;
