@@ -392,3 +392,7 @@ Eseguire nel SQL Editor di Supabase, in ordine: `portale-famiglie.sql`, `pagamen
 - Scheda "Atleti" (amministratori; responsabili di sezione solo per i propri atleti): taglie, ordine ricevuto/pagato, squadra principale e squadre aggiuntive, correzione di inserimenti errati. Un atleta con pagamenti non si elimina.
 - A ogni quota si può associare un link `https://buy.stripe.com/…`: i genitori interessati vedono "Jetzt bezahlen". L'incasso si controlla su Stripe e la quota si segna pagata a mano.
 - Una quota può indicare la "squadra dopo il pagamento": quando la quota risulta pagata, l'atleta passa automaticamente in quella squadra.
+
+## Kassabuch (libro cassa)
+
+Eseguire [cassa.sql](cassa.sql) dopo pagamenti.sql, sektionen-rechte.sql e moduli.sql. La scheda **Kassabuch** è visibile solo agli amministratori principali ed è un modulo attivabile (`cassa`). Si inseriscono saldo iniziale di banca e contanti; le quote segnate come pagate entrano da sole (conto banca, modificabile), le altre entrate, le uscite e i giroconti si registrano a mano. Le registrazioni non si cancellano, si annullano. Riepilogo per categoria e sezione, esportazione CSV. Non è una contabilità fiscale: il formato del rendiconto va concordato con il commercialista.
